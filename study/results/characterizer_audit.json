@@ -1,0 +1,108 @@
+{
+  "commit": "2f7b3866418ac1ce17ad959207a1489033d8c577",
+  "scope": "Isolated original source methods with spies/synthetic sentinels; no circuit or Liberty validation.",
+  "setup_hold_reused_across_corners": {
+    "source": {
+      "path": "compiler/characterizer/lib.py",
+      "line": 677,
+      "end_line": 685
+    },
+    "requested_corners": [
+      [
+        "TT",
+        1.8,
+        25
+      ],
+      [
+        "SS",
+        1.62,
+        125
+      ]
+    ],
+    "actual_spy_calls": [
+      [
+        "TT",
+        1.8,
+        25
+      ]
+    ],
+    "last_table_source_corner": [
+      "TT",
+      1.8,
+      25
+    ]
+  },
+  "rise_fall_overwrite": {
+    "source": {
+      "path": "compiler/characterizer/delay.py",
+      "line": 1340,
+      "end_line": 1346
+    },
+    "synthetic_output": {
+      "0": {
+        "delay_lh": [
+          202.0
+        ],
+        "delay_hl": [
+          202.0
+        ],
+        "slew_lh": [
+          404.0
+        ],
+        "slew_hl": [
+          404.0
+        ]
+      }
+    }
+  },
+  "default_corner_selection": {
+    "source": {
+      "path": "compiler/characterizer/lib.py",
+      "line": 86,
+      "end_line": 138
+    },
+    "requested_grid_size": 27,
+    "selected_corners": [
+      [
+        "FF",
+        1.8,
+        25
+      ],
+      [
+        "SS",
+        1.8,
+        25
+      ],
+      [
+        "TT",
+        1.62,
+        25
+      ],
+      [
+        "TT",
+        1.8,
+        -40
+      ],
+      [
+        "TT",
+        1.8,
+        25
+      ],
+      [
+        "TT",
+        1.8,
+        125
+      ],
+      [
+        "TT",
+        1.98,
+        25
+      ]
+    ]
+  },
+  "only_use_config_corners_error": "cannot access local variable 'nom_corner' where it is not associated with a value",
+  "notes": [
+    "PVT values are synthetic inputs to control-flow probes, not process operating-range recommendations.",
+    "The source checkout was not modified. Per-corner process isolation avoids reuse but does not fix macro-level constraints."
+  ]
+}

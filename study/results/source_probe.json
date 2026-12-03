@@ -1,0 +1,2362 @@
+{
+  "commit": "2f7b3866418ac1ce17ad959207a1489033d8c577",
+  "version": "1.2.50",
+  "scope": "Isolated source-method execution; no macro build or circuit/physical verification.",
+  "source_hash_normalization": "CRLF converted to LF before SHA-256",
+  "cases": [
+    {
+      "case": "mux1",
+      "words_per_row": 1,
+      "logical_words": 256,
+      "logical_word_bits": 32,
+      "core_rows_without_spares": 256,
+      "rows_including_spares": 256,
+      "core_columns_without_spares": 32,
+      "columns_including_spares": 32,
+      "row_address_bits": 8,
+      "column_address_bits": 0,
+      "external_address_bits": 8,
+      "external_data_bits": 32,
+      "mapped_core_bits_checked": 8192,
+      "behavior_model": "study_256x32_mux1.v"
+    },
+    {
+      "case": "mux2",
+      "words_per_row": 2,
+      "logical_words": 256,
+      "logical_word_bits": 32,
+      "core_rows_without_spares": 128,
+      "rows_including_spares": 128,
+      "core_columns_without_spares": 64,
+      "columns_including_spares": 64,
+      "row_address_bits": 7,
+      "column_address_bits": 1,
+      "external_address_bits": 8,
+      "external_data_bits": 32,
+      "mapped_core_bits_checked": 8192,
+      "behavior_model": "study_256x32_mux2.v"
+    },
+    {
+      "case": "mux4",
+      "words_per_row": 4,
+      "logical_words": 256,
+      "logical_word_bits": 32,
+      "core_rows_without_spares": 64,
+      "rows_including_spares": 64,
+      "core_columns_without_spares": 128,
+      "columns_including_spares": 128,
+      "row_address_bits": 6,
+      "column_address_bits": 2,
+      "external_address_bits": 8,
+      "external_data_bits": 32,
+      "mapped_core_bits_checked": 8192,
+      "behavior_model": "study_256x32_mux4.v"
+    },
+    {
+      "case": "mux4_spares",
+      "words_per_row": 4,
+      "logical_words": 256,
+      "logical_word_bits": 32,
+      "core_rows_without_spares": 64,
+      "rows_including_spares": 65,
+      "core_columns_without_spares": 128,
+      "columns_including_spares": 129,
+      "row_address_bits": 7,
+      "column_address_bits": 2,
+      "external_address_bits": 9,
+      "external_data_bits": 33,
+      "mapped_core_bits_checked": 8192,
+      "behavior_model": "study_256x32_mux4_spares.v"
+    }
+  ],
+  "source_index": [
+    {
+      "path": "compiler/sram.py",
+      "sha256": "a0bae0770c83113ab772b162bf705044e20a2bc211e5dc204498e06f3dd8d5fd",
+      "symbols": [
+        {
+          "symbol": "sram.__init__",
+          "line": 23,
+          "end_line": 61
+        },
+        {
+          "symbol": "sram.get_sp_name",
+          "line": 63,
+          "end_line": 69
+        },
+        {
+          "symbol": "sram.sp_write",
+          "line": 71,
+          "end_line": 72
+        },
+        {
+          "symbol": "sram.lef_write",
+          "line": 74,
+          "end_line": 75
+        },
+        {
+          "symbol": "sram.gds_write",
+          "line": 77,
+          "end_line": 78
+        },
+        {
+          "symbol": "sram.verilog_write",
+          "line": 80,
+          "end_line": 85
+        },
+        {
+          "symbol": "sram.extended_config_write",
+          "line": 87,
+          "end_line": 97
+        },
+        {
+          "symbol": "sram.save",
+          "line": 99,
+          "end_line": 223
+        }
+      ]
+    },
+    {
+      "path": "compiler/sram_config.py",
+      "sha256": "c7254d16f2d73b30d38cafca311a67c3467993a9bead5ae26b3903f5af4878c9",
+      "symbols": [
+        {
+          "symbol": "sram_config.__init__",
+          "line": 17,
+          "end_line": 51
+        },
+        {
+          "symbol": "sram_config.__str__",
+          "line": 53,
+          "end_line": 66
+        },
+        {
+          "symbol": "sram_config.set_local_config",
+          "line": 68,
+          "end_line": 75
+        },
+        {
+          "symbol": "sram_config.compute_sizes",
+          "line": 77,
+          "end_line": 106
+        },
+        {
+          "symbol": "sram_config.recompute_sizes",
+          "line": 108,
+          "end_line": 143
+        },
+        {
+          "symbol": "sram_config.estimate_words_per_row",
+          "line": 151,
+          "end_line": 164
+        },
+        {
+          "symbol": "sram_config.amend_words_per_row",
+          "line": 166,
+          "end_line": 183
+        },
+        {
+          "symbol": "sram_config.setup_multiport_constants",
+          "line": 185,
+          "end_line": 223
+        }
+      ]
+    },
+    {
+      "path": "compiler/sram_factory.py",
+      "sha256": "b7a95f6761cffc1975b2648fde47b335e9e260f77b305d70cd5b7a213cad534e",
+      "symbols": [
+        {
+          "symbol": "sram_factory.__init__",
+          "line": 22,
+          "end_line": 28
+        },
+        {
+          "symbol": "sram_factory.reset",
+          "line": 30,
+          "end_line": 34
+        },
+        {
+          "symbol": "sram_factory.get_techmodule_type",
+          "line": 36,
+          "end_line": 57
+        },
+        {
+          "symbol": "sram_factory.get_usermodule_type",
+          "line": 59,
+          "end_line": 71
+        },
+        {
+          "symbol": "sram_factory.is_duplicate_name",
+          "line": 73,
+          "end_line": 78
+        },
+        {
+          "symbol": "sram_factory.create",
+          "line": 80,
+          "end_line": 155
+        },
+        {
+          "symbol": "sram_factory.get_mods",
+          "line": 157,
+          "end_line": 168
+        }
+      ]
+    },
+    {
+      "path": "compiler/modules/sram_1bank.py",
+      "sha256": "097423505827ad8f327e9db85bb15a9d61c2300448bb34eb11e923d270724c41",
+      "symbols": [
+        {
+          "symbol": "sram_1bank.__init__",
+          "line": 26,
+          "end_line": 52
+        },
+        {
+          "symbol": "sram_1bank.add_pins",
+          "line": 54,
+          "end_line": 110
+        },
+        {
+          "symbol": "sram_1bank.add_global_pex_labels",
+          "line": 112,
+          "end_line": 190
+        },
+        {
+          "symbol": "sram_1bank.create_netlist",
+          "line": 192,
+          "end_line": 207
+        },
+        {
+          "symbol": "sram_1bank.create_layout",
+          "line": 209,
+          "end_line": 240
+        },
+        {
+          "symbol": "sram_1bank.create_modules",
+          "line": 242,
+          "end_line": 243
+        },
+        {
+          "symbol": "sram_1bank.route_supplies",
+          "line": 245,
+          "end_line": 319
+        },
+        {
+          "symbol": "sram_1bank.route_escape_pins",
+          "line": 321,
+          "end_line": 368
+        },
+        {
+          "symbol": "sram_1bank.compute_bus_sizes",
+          "line": 370,
+          "end_line": 392
+        },
+        {
+          "symbol": "sram_1bank.add_busses",
+          "line": 394,
+          "end_line": 450
+        },
+        {
+          "symbol": "sram_1bank.add_modules",
+          "line": 452,
+          "end_line": 503
+        },
+        {
+          "symbol": "sram_1bank.create_bank",
+          "line": 505,
+          "end_line": 538
+        },
+        {
+          "symbol": "sram_1bank.place_bank",
+          "line": 540,
+          "end_line": 568
+        },
+        {
+          "symbol": "sram_1bank.create_row_addr_dff",
+          "line": 570,
+          "end_line": 586
+        },
+        {
+          "symbol": "sram_1bank.create_col_addr_dff",
+          "line": 588,
+          "end_line": 604
+        },
+        {
+          "symbol": "sram_1bank.create_data_dff",
+          "line": 606,
+          "end_line": 626
+        },
+        {
+          "symbol": "sram_1bank.create_wmask_dff",
+          "line": 628,
+          "end_line": 648
+        },
+        {
+          "symbol": "sram_1bank.create_spare_wen_dff",
+          "line": 650,
+          "end_line": 675
+        },
+        {
+          "symbol": "sram_1bank.create_control_logic",
+          "line": 677,
+          "end_line": 708
+        },
+        {
+          "symbol": "sram_1bank.sp_write",
+          "line": 710,
+          "end_line": 735
+        },
+        {
+          "symbol": "sram_1bank.graph_exclude_bits",
+          "line": 737,
+          "end_line": 741
+        },
+        {
+          "symbol": "sram_1bank.clear_exclude_bits",
+          "line": 743,
+          "end_line": 747
+        },
+        {
+          "symbol": "sram_1bank.graph_exclude_column_mux",
+          "line": 749,
+          "end_line": 753
+        },
+        {
+          "symbol": "sram_1bank.graph_clear_column_mux",
+          "line": 755,
+          "end_line": 759
+        },
+        {
+          "symbol": "sram_1bank.create_modules",
+          "line": 761,
+          "end_line": 785
+        },
+        {
+          "symbol": "sram_1bank.place_instances",
+          "line": 787,
+          "end_line": 853
+        },
+        {
+          "symbol": "sram_1bank.place_row_addr_dffs",
+          "line": 855,
+          "end_line": 875
+        },
+        {
+          "symbol": "sram_1bank.place_control",
+          "line": 877,
+          "end_line": 896
+        },
+        {
+          "symbol": "sram_1bank.place_dffs",
+          "line": 898,
+          "end_line": 987
+        },
+        {
+          "symbol": "sram_1bank.add_layout_pins",
+          "line": 989,
+          "end_line": 1058
+        },
+        {
+          "symbol": "sram_1bank.route_layout",
+          "line": 1060,
+          "end_line": 1086
+        },
+        {
+          "symbol": "sram_1bank.route_dffs",
+          "line": 1089,
+          "end_line": 1092
+        },
+        {
+          "symbol": "sram_1bank.route_dff",
+          "line": 1094,
+          "end_line": 1101
+        },
+        {
+          "symbol": "sram_1bank.route_col_addr_dffs",
+          "line": 1103,
+          "end_line": 1143
+        },
+        {
+          "symbol": "sram_1bank.route_data_dffs",
+          "line": 1146,
+          "end_line": 1218
+        },
+        {
+          "symbol": "sram_1bank.route_clk",
+          "line": 1220,
+          "end_line": 1272
+        },
+        {
+          "symbol": "sram_1bank.route_control_logic",
+          "line": 1274,
+          "end_line": 1300
+        },
+        {
+          "symbol": "sram_1bank.route_row_addr_dff",
+          "line": 1302,
+          "end_line": 1322
+        },
+        {
+          "symbol": "sram_1bank.add_lvs_correspondence_points",
+          "line": 1324,
+          "end_line": 1335
+        },
+        {
+          "symbol": "sram_1bank.graph_exclude_data_dff",
+          "line": 1337,
+          "end_line": 1349
+        },
+        {
+          "symbol": "sram_1bank.graph_exclude_addr_dff",
+          "line": 1351,
+          "end_line": 1361
+        },
+        {
+          "symbol": "sram_1bank.graph_exclude_ctrl_dffs",
+          "line": 1363,
+          "end_line": 1369
+        },
+        {
+          "symbol": "sram_1bank.get_cell_name",
+          "line": 1371,
+          "end_line": 1378
+        },
+        {
+          "symbol": "sram_1bank.get_bank_num",
+          "line": 1380,
+          "end_line": 1381
+        }
+      ]
+    },
+    {
+      "path": "compiler/modules/bank.py",
+      "sha256": "0e2763280d4f984eebe732f356c83b963ed27d7d5ba2e277a2acf681d68754e9",
+      "symbols": [
+        {
+          "symbol": "bank.__init__",
+          "line": 26,
+          "end_line": 54
+        },
+        {
+          "symbol": "bank.create_netlist",
+          "line": 56,
+          "end_line": 61
+        },
+        {
+          "symbol": "bank.create_layout",
+          "line": 63,
+          "end_line": 80
+        },
+        {
+          "symbol": "bank.add_pins",
+          "line": 82,
+          "end_line": 112
+        },
+        {
+          "symbol": "bank.route_layout",
+          "line": 114,
+          "end_line": 126
+        },
+        {
+          "symbol": "bank.route_rbl",
+          "line": 128,
+          "end_line": 148
+        },
+        {
+          "symbol": "bank.route_bitlines",
+          "line": 150,
+          "end_line": 157
+        },
+        {
+          "symbol": "bank.create_instances",
+          "line": 159,
+          "end_line": 165
+        },
+        {
+          "symbol": "bank.compute_instance_offsets",
+          "line": 167,
+          "end_line": 196
+        },
+        {
+          "symbol": "bank.get_column_offsets",
+          "line": 198,
+          "end_line": 204
+        },
+        {
+          "symbol": "bank.compute_instance_port0_offsets",
+          "line": 206,
+          "end_line": 246
+        },
+        {
+          "symbol": "bank.compute_instance_port1_offsets",
+          "line": 248,
+          "end_line": 289
+        },
+        {
+          "symbol": "bank.place_instances",
+          "line": 291,
+          "end_line": 302
+        },
+        {
+          "symbol": "bank.compute_sizes",
+          "line": 305,
+          "end_line": 358
+        },
+        {
+          "symbol": "bank.add_modules",
+          "line": 360,
+          "end_line": 414
+        },
+        {
+          "symbol": "bank.create_bitcell_array",
+          "line": 416,
+          "end_line": 438
+        },
+        {
+          "symbol": "bank.place_bitcell_array",
+          "line": 440,
+          "end_line": 442
+        },
+        {
+          "symbol": "bank.create_port_data",
+          "line": 444,
+          "end_line": 475
+        },
+        {
+          "symbol": "bank.place_port_data",
+          "line": 477,
+          "end_line": 486
+        },
+        {
+          "symbol": "bank.create_port_address",
+          "line": 488,
+          "end_line": 505
+        },
+        {
+          "symbol": "bank.place_port_address",
+          "line": 507,
+          "end_line": 523
+        },
+        {
+          "symbol": "bank.create_column_decoder",
+          "line": 525,
+          "end_line": 549
+        },
+        {
+          "symbol": "bank.place_column_decoder",
+          "line": 551,
+          "end_line": 566
+        },
+        {
+          "symbol": "bank.create_bank_select",
+          "line": 568,
+          "end_line": 584
+        },
+        {
+          "symbol": "bank.place_bank_select",
+          "line": 586,
+          "end_line": 596
+        },
+        {
+          "symbol": "bank.route_supplies",
+          "line": 598,
+          "end_line": 625
+        },
+        {
+          "symbol": "bank.route_bank_select",
+          "line": 627,
+          "end_line": 655
+        },
+        {
+          "symbol": "bank.setup_routing_constraints",
+          "line": 657,
+          "end_line": 675
+        },
+        {
+          "symbol": "bank.route_central_bus",
+          "line": 677,
+          "end_line": 715
+        },
+        {
+          "symbol": "bank.route_port_data_to_bitcell_array",
+          "line": 717,
+          "end_line": 744
+        },
+        {
+          "symbol": "bank.route_port_data_out",
+          "line": 746,
+          "end_line": 755
+        },
+        {
+          "symbol": "bank.route_port_address_in",
+          "line": 757,
+          "end_line": 765
+        },
+        {
+          "symbol": "bank.route_port_data_in",
+          "line": 767,
+          "end_line": 784
+        },
+        {
+          "symbol": "bank.channel_route_bitlines",
+          "line": 786,
+          "end_line": 809
+        },
+        {
+          "symbol": "bank.connect_bitline",
+          "line": 811,
+          "end_line": 839
+        },
+        {
+          "symbol": "bank.connect_bitlines",
+          "line": 841,
+          "end_line": 850
+        },
+        {
+          "symbol": "bank.route_port_address",
+          "line": 852,
+          "end_line": 860
+        },
+        {
+          "symbol": "bank._via_stack_destination_second_layer_size",
+          "line": 862,
+          "end_line": 895
+        },
+        {
+          "symbol": "bank._port_address_wl_route_mid1_mid2_widen_width",
+          "line": 897,
+          "end_line": 917
+        },
+        {
+          "symbol": "bank.route_port_address_out",
+          "line": 919,
+          "end_line": 973
+        },
+        {
+          "symbol": "bank.route_port_address_right",
+          "line": 975,
+          "end_line": 995
+        },
+        {
+          "symbol": "bank.route_column_address_lines",
+          "line": 997,
+          "end_line": 1027
+        },
+        {
+          "symbol": "bank.add_lvs_correspondence_points",
+          "line": 1029,
+          "end_line": 1037
+        },
+        {
+          "symbol": "bank.route_control_lines",
+          "line": 1077,
+          "end_line": 1107
+        },
+        {
+          "symbol": "bank.graph_exclude_precharge",
+          "line": 1109,
+          "end_line": 1115
+        },
+        {
+          "symbol": "bank.get_cell_name",
+          "line": 1117,
+          "end_line": 1123
+        },
+        {
+          "symbol": "bank.graph_exclude_bits",
+          "line": 1125,
+          "end_line": 1129
+        },
+        {
+          "symbol": "bank.clear_exclude_bits",
+          "line": 1131,
+          "end_line": 1135
+        },
+        {
+          "symbol": "bank.graph_exclude_column_mux",
+          "line": 1137,
+          "end_line": 1141
+        },
+        {
+          "symbol": "bank.graph_clear_column_mux",
+          "line": 1143,
+          "end_line": 1147
+        }
+      ]
+    },
+    {
+      "path": "compiler/modules/port_address.py",
+      "sha256": "fea5f14e22fe463a81fc2c6ac1ece4164e03eaf83e5d4e077d9a1ea7a6f93b69",
+      "symbols": [
+        {
+          "symbol": "port_address.__init__",
+          "line": 21,
+          "end_line": 38
+        },
+        {
+          "symbol": "port_address.create_netlist",
+          "line": 40,
+          "end_line": 46
+        },
+        {
+          "symbol": "port_address.create_layout",
+          "line": 48,
+          "end_line": 55
+        },
+        {
+          "symbol": "port_address.add_pins",
+          "line": 57,
+          "end_line": 72
+        },
+        {
+          "symbol": "port_address.route_layout",
+          "line": 74,
+          "end_line": 78
+        },
+        {
+          "symbol": "port_address.route_supplies",
+          "line": 80,
+          "end_line": 102
+        },
+        {
+          "symbol": "port_address.route_pins",
+          "line": 104,
+          "end_line": 114
+        },
+        {
+          "symbol": "port_address.route_internal",
+          "line": 116,
+          "end_line": 157
+        },
+        {
+          "symbol": "port_address.add_modules",
+          "line": 159,
+          "end_line": 189
+        },
+        {
+          "symbol": "port_address.create_row_decoder",
+          "line": 191,
+          "end_line": 203
+        },
+        {
+          "symbol": "port_address.create_rbl_driver",
+          "line": 205,
+          "end_line": 218
+        },
+        {
+          "symbol": "port_address.create_wordline_driver",
+          "line": 220,
+          "end_line": 234
+        },
+        {
+          "symbol": "port_address.place_instances",
+          "line": 236,
+          "end_line": 263
+        }
+      ]
+    },
+    {
+      "path": "compiler/modules/port_data.py",
+      "sha256": "975fbde51009013741452f6dc062bbdb29f67911d9b215a6f91075dedacb94b0",
+      "symbols": [
+        {
+          "symbol": "port_data.__init__",
+          "line": 24,
+          "end_line": 62
+        },
+        {
+          "symbol": "port_data.get_bl_names",
+          "line": 64,
+          "end_line": 66
+        },
+        {
+          "symbol": "port_data.get_br_names",
+          "line": 68,
+          "end_line": 70
+        },
+        {
+          "symbol": "port_data.get_bl_name",
+          "line": 72,
+          "end_line": 73
+        },
+        {
+          "symbol": "port_data.get_br_name",
+          "line": 75,
+          "end_line": 76
+        },
+        {
+          "symbol": "port_data.create_netlist",
+          "line": 78,
+          "end_line": 82
+        },
+        {
+          "symbol": "port_data.create_instances",
+          "line": 84,
+          "end_line": 108
+        },
+        {
+          "symbol": "port_data.create_layout",
+          "line": 110,
+          "end_line": 114
+        },
+        {
+          "symbol": "port_data.add_pins",
+          "line": 116,
+          "end_line": 148
+        },
+        {
+          "symbol": "port_data.route_layout",
+          "line": 150,
+          "end_line": 154
+        },
+        {
+          "symbol": "port_data.route_layout_pins",
+          "line": 156,
+          "end_line": 159
+        },
+        {
+          "symbol": "port_data.route_data_lines",
+          "line": 161,
+          "end_line": 184
+        },
+        {
+          "symbol": "port_data.route_supplies",
+          "line": 186,
+          "end_line": 191
+        },
+        {
+          "symbol": "port_data.add_modules",
+          "line": 193,
+          "end_line": 266
+        },
+        {
+          "symbol": "port_data.precompute_constants",
+          "line": 268,
+          "end_line": 291
+        },
+        {
+          "symbol": "port_data.create_precharge_array",
+          "line": 293,
+          "end_line": 319
+        },
+        {
+          "symbol": "port_data.place_precharge_array",
+          "line": 321,
+          "end_line": 324
+        },
+        {
+          "symbol": "port_data.create_column_mux_array",
+          "line": 326,
+          "end_line": 343
+        },
+        {
+          "symbol": "port_data.place_column_mux_array",
+          "line": 345,
+          "end_line": 350
+        },
+        {
+          "symbol": "port_data.create_sense_amp_array",
+          "line": 352,
+          "end_line": 374
+        },
+        {
+          "symbol": "port_data.place_sense_amp_array",
+          "line": 376,
+          "end_line": 378
+        },
+        {
+          "symbol": "port_data.create_write_driver_array",
+          "line": 380,
+          "end_line": 414
+        },
+        {
+          "symbol": "port_data.place_write_driver_array",
+          "line": 416,
+          "end_line": 418
+        },
+        {
+          "symbol": "port_data.create_write_mask_and_array",
+          "line": 420,
+          "end_line": 432
+        },
+        {
+          "symbol": "port_data.place_write_mask_and_array",
+          "line": 434,
+          "end_line": 436
+        },
+        {
+          "symbol": "port_data.compute_instance_offsets",
+          "line": 438,
+          "end_line": 465
+        },
+        {
+          "symbol": "port_data.place_instances",
+          "line": 467,
+          "end_line": 481
+        },
+        {
+          "symbol": "port_data.route_sense_amp_out",
+          "line": 483,
+          "end_line": 491
+        },
+        {
+          "symbol": "port_data.route_write_driver_in",
+          "line": 493,
+          "end_line": 499
+        },
+        {
+          "symbol": "port_data.route_write_mask_and_array_in",
+          "line": 501,
+          "end_line": 507
+        },
+        {
+          "symbol": "port_data.route_write_mask_and_array_to_write_driver",
+          "line": 509,
+          "end_line": 537
+        },
+        {
+          "symbol": "port_data.route_column_mux_to_precharge_array",
+          "line": 539,
+          "end_line": 551
+        },
+        {
+          "symbol": "port_data.route_sense_amp_to_column_mux_or_precharge_array",
+          "line": 553,
+          "end_line": 624
+        },
+        {
+          "symbol": "port_data.route_write_driver_to_column_mux_or_precharge_array",
+          "line": 626,
+          "end_line": 683
+        },
+        {
+          "symbol": "port_data.route_write_driver_to_sense_amp",
+          "line": 685,
+          "end_line": 695
+        },
+        {
+          "symbol": "port_data.route_bitline_pins",
+          "line": 697,
+          "end_line": 733
+        },
+        {
+          "symbol": "port_data.route_control_pins",
+          "line": 736,
+          "end_line": 761
+        },
+        {
+          "symbol": "port_data._group_bitline_instances",
+          "line": 763,
+          "end_line": 792
+        },
+        {
+          "symbol": "port_data._get_bitline_pins",
+          "line": 794,
+          "end_line": 807
+        },
+        {
+          "symbol": "port_data.channel_route_bitlines",
+          "line": 809,
+          "end_line": 830
+        },
+        {
+          "symbol": "port_data.connect_bitlines",
+          "line": 832,
+          "end_line": 855
+        },
+        {
+          "symbol": "port_data.graph_exclude_precharge",
+          "line": 857,
+          "end_line": 860
+        },
+        {
+          "symbol": "port_data.graph_exclude_column_mux",
+          "line": 862,
+          "end_line": 867
+        },
+        {
+          "symbol": "port_data.graph_clear_column_mux",
+          "line": 869,
+          "end_line": 874
+        }
+      ]
+    },
+    {
+      "path": "compiler/modules/column_mux_array.py",
+      "sha256": "e125f7199bdb3078f48c093d2e6a679188bed63e09b67526fb68de8583d1624c",
+      "symbols": [
+        {
+          "symbol": "column_mux_array.__init__",
+          "line": 23,
+          "end_line": 47
+        },
+        {
+          "symbol": "column_mux_array.get_bl_name",
+          "line": 49,
+          "end_line": 51
+        },
+        {
+          "symbol": "column_mux_array.get_br_name",
+          "line": 53,
+          "end_line": 55
+        },
+        {
+          "symbol": "column_mux_array.create_netlist",
+          "line": 57,
+          "end_line": 60
+        },
+        {
+          "symbol": "column_mux_array.create_layout",
+          "line": 62,
+          "end_line": 73
+        },
+        {
+          "symbol": "column_mux_array.add_pins",
+          "line": 75,
+          "end_line": 84
+        },
+        {
+          "symbol": "column_mux_array.add_modules",
+          "line": 86,
+          "end_line": 91
+        },
+        {
+          "symbol": "column_mux_array.setup_layout_constants",
+          "line": 93,
+          "end_line": 98
+        },
+        {
+          "symbol": "column_mux_array.create_array",
+          "line": 100,
+          "end_line": 113
+        },
+        {
+          "symbol": "column_mux_array.place_array",
+          "line": 115,
+          "end_line": 129
+        },
+        {
+          "symbol": "column_mux_array.add_layout_pins",
+          "line": 131,
+          "end_line": 148
+        },
+        {
+          "symbol": "column_mux_array.route_supplies",
+          "line": 150,
+          "end_line": 151
+        },
+        {
+          "symbol": "column_mux_array.add_routing",
+          "line": 153,
+          "end_line": 157
+        },
+        {
+          "symbol": "column_mux_array.add_horizontal_input_rail",
+          "line": 159,
+          "end_line": 166
+        },
+        {
+          "symbol": "column_mux_array.add_vertical_poly_rail",
+          "line": 168,
+          "end_line": 187
+        },
+        {
+          "symbol": "column_mux_array.route_bitlines",
+          "line": 189,
+          "end_line": 233
+        },
+        {
+          "symbol": "column_mux_array.graph_exclude_columns",
+          "line": 235,
+          "end_line": 242
+        }
+      ]
+    },
+    {
+      "path": "compiler/modules/control_logic.py",
+      "sha256": "7fa55dc1bfad7d0580d4c375cebe8ba2254995e8d90675e86265462e10cc829a",
+      "symbols": [
+        {
+          "symbol": "control_logic.__init__",
+          "line": 21,
+          "end_line": 23
+        },
+        {
+          "symbol": "control_logic.add_pins",
+          "line": 25,
+          "end_line": 30
+        },
+        {
+          "symbol": "control_logic.add_modules",
+          "line": 32,
+          "end_line": 100
+        },
+        {
+          "symbol": "control_logic.setup_signal_busses",
+          "line": 102,
+          "end_line": 137
+        },
+        {
+          "symbol": "control_logic.create_instances",
+          "line": 139,
+          "end_line": 152
+        },
+        {
+          "symbol": "control_logic.place_logic_rows",
+          "line": 154,
+          "end_line": 175
+        },
+        {
+          "symbol": "control_logic.route_all",
+          "line": 177,
+          "end_line": 192
+        },
+        {
+          "symbol": "control_logic.create_delay",
+          "line": 194,
+          "end_line": 199
+        },
+        {
+          "symbol": "control_logic.route_delay",
+          "line": 201,
+          "end_line": 214
+        },
+        {
+          "symbol": "control_logic.create_wlen_row",
+          "line": 216,
+          "end_line": 220
+        },
+        {
+          "symbol": "control_logic.place_wlen_row",
+          "line": 222,
+          "end_line": 227
+        },
+        {
+          "symbol": "control_logic.route_wlen",
+          "line": 229,
+          "end_line": 233
+        },
+        {
+          "symbol": "control_logic.create_pen_row",
+          "line": 235,
+          "end_line": 244
+        },
+        {
+          "symbol": "control_logic.place_pen_row",
+          "line": 246,
+          "end_line": 252
+        },
+        {
+          "symbol": "control_logic.route_pen",
+          "line": 254,
+          "end_line": 268
+        },
+        {
+          "symbol": "control_logic.create_sen_row",
+          "line": 270,
+          "end_line": 282
+        },
+        {
+          "symbol": "control_logic.place_sen_row",
+          "line": 284,
+          "end_line": 289
+        },
+        {
+          "symbol": "control_logic.route_sen",
+          "line": 291,
+          "end_line": 301
+        },
+        {
+          "symbol": "control_logic.create_rbl_delay_row",
+          "line": 303,
+          "end_line": 307
+        },
+        {
+          "symbol": "control_logic.place_rbl_delay_row",
+          "line": 309,
+          "end_line": 314
+        },
+        {
+          "symbol": "control_logic.route_rbl_delay",
+          "line": 316,
+          "end_line": 323
+        },
+        {
+          "symbol": "control_logic.create_wen_row",
+          "line": 325,
+          "end_line": 338
+        },
+        {
+          "symbol": "control_logic.place_wen_row",
+          "line": 340,
+          "end_line": 345
+        },
+        {
+          "symbol": "control_logic.route_wen",
+          "line": 347,
+          "end_line": 357
+        }
+      ]
+    },
+    {
+      "path": "compiler/modules/control_logic_base.py",
+      "sha256": "80d3b27df826e3c5c46d9273de0f8b50bbc268a338f2a0b33fbdc950ed461e55",
+      "symbols": [
+        {
+          "symbol": "control_logic_base.__init__",
+          "line": 22,
+          "end_line": 61
+        },
+        {
+          "symbol": "control_logic_base.create_netlist",
+          "line": 63,
+          "end_line": 67
+        },
+        {
+          "symbol": "control_logic_base.create_layout",
+          "line": 69,
+          "end_line": 75
+        },
+        {
+          "symbol": "control_logic_base.get_dynamic_delay_chain_size",
+          "line": 77,
+          "end_line": 96
+        },
+        {
+          "symbol": "control_logic_base.get_dynamic_delay_fanout_list",
+          "line": 98,
+          "end_line": 152
+        },
+        {
+          "symbol": "control_logic_base.calculate_stages_with_fixed_fanout",
+          "line": 154,
+          "end_line": 162
+        },
+        {
+          "symbol": "control_logic_base.route_rails",
+          "line": 164,
+          "end_line": 173
+        },
+        {
+          "symbol": "control_logic_base.place_instances",
+          "line": 175,
+          "end_line": 203
+        },
+        {
+          "symbol": "control_logic_base.place_delay",
+          "line": 205,
+          "end_line": 214
+        },
+        {
+          "symbol": "control_logic_base.create_clk_buf_row",
+          "line": 216,
+          "end_line": 220
+        },
+        {
+          "symbol": "control_logic_base.place_clk_buf_row",
+          "line": 222,
+          "end_line": 227
+        },
+        {
+          "symbol": "control_logic_base.route_clk_buf",
+          "line": 229,
+          "end_line": 241
+        },
+        {
+          "symbol": "control_logic_base.create_gated_clk_bar_row",
+          "line": 243,
+          "end_line": 250
+        },
+        {
+          "symbol": "control_logic_base.place_gated_clk_bar_row",
+          "line": 252,
+          "end_line": 258
+        },
+        {
+          "symbol": "control_logic_base.route_gated_clk_bar",
+          "line": 260,
+          "end_line": 288
+        },
+        {
+          "symbol": "control_logic_base.create_gated_clk_buf_row",
+          "line": 290,
+          "end_line": 293
+        },
+        {
+          "symbol": "control_logic_base.place_gated_clk_buf_row",
+          "line": 295,
+          "end_line": 300
+        },
+        {
+          "symbol": "control_logic_base.route_gated_clk_buf",
+          "line": 302,
+          "end_line": 317
+        },
+        {
+          "symbol": "control_logic_base.create_dffs",
+          "line": 319,
+          "end_line": 323
+        },
+        {
+          "symbol": "control_logic_base.place_dffs",
+          "line": 325,
+          "end_line": 326
+        },
+        {
+          "symbol": "control_logic_base.route_dffs",
+          "line": 328,
+          "end_line": 346
+        },
+        {
+          "symbol": "control_logic_base.get_offset",
+          "line": 348,
+          "end_line": 357
+        },
+        {
+          "symbol": "control_logic_base.connect_output",
+          "line": 359,
+          "end_line": 372
+        },
+        {
+          "symbol": "control_logic_base.route_supplies",
+          "line": 374,
+          "end_line": 447
+        },
+        {
+          "symbol": "control_logic_base.add_lvs_correspondence_points",
+          "line": 449,
+          "end_line": 473
+        },
+        {
+          "symbol": "control_logic_base.graph_exclude_dffs",
+          "line": 475,
+          "end_line": 480
+        },
+        {
+          "symbol": "control_logic_base.place_util",
+          "line": 482,
+          "end_line": 488
+        },
+        {
+          "symbol": "control_logic_base.route_output_to_bus_jogged",
+          "line": 490,
+          "end_line": 500
+        },
+        {
+          "symbol": "control_logic_base.get_left_pins",
+          "line": 502,
+          "end_line": 506
+        }
+      ]
+    },
+    {
+      "path": "compiler/modules/control_logic_delay.py",
+      "sha256": "93ea05f31500d20df1eea15b4e904421fa95c68ff0cae1d5d6fea69f470335b6",
+      "symbols": [
+        {
+          "symbol": "control_logic_delay.__init__",
+          "line": 26,
+          "end_line": 28
+        },
+        {
+          "symbol": "control_logic_delay.add_pins",
+          "line": 30,
+          "end_line": 35
+        },
+        {
+          "symbol": "control_logic_delay.add_modules",
+          "line": 37,
+          "end_line": 111
+        },
+        {
+          "symbol": "control_logic_delay.compute_delay_chain_size",
+          "line": 113,
+          "end_line": 175
+        },
+        {
+          "symbol": "control_logic_delay.setup_signal_busses",
+          "line": 177,
+          "end_line": 210
+        },
+        {
+          "symbol": "control_logic_delay.create_instances",
+          "line": 212,
+          "end_line": 225
+        },
+        {
+          "symbol": "control_logic_delay.place_logic_rows",
+          "line": 227,
+          "end_line": 249
+        },
+        {
+          "symbol": "control_logic_delay.route_all",
+          "line": 251,
+          "end_line": 266
+        },
+        {
+          "symbol": "control_logic_delay.create_delay",
+          "line": 268,
+          "end_line": 272
+        },
+        {
+          "symbol": "control_logic_delay.route_delay",
+          "line": 274,
+          "end_line": 284
+        },
+        {
+          "symbol": "control_logic_delay.create_glitches",
+          "line": 288,
+          "end_line": 299
+        },
+        {
+          "symbol": "control_logic_delay.place_glitch1_row",
+          "line": 303,
+          "end_line": 308
+        },
+        {
+          "symbol": "control_logic_delay.place_glitch2_row",
+          "line": 310,
+          "end_line": 315
+        },
+        {
+          "symbol": "control_logic_delay.route_glitches",
+          "line": 317,
+          "end_line": 324
+        },
+        {
+          "symbol": "control_logic_delay.create_wlen_row",
+          "line": 326,
+          "end_line": 333
+        },
+        {
+          "symbol": "control_logic_delay.place_wlen_row",
+          "line": 335,
+          "end_line": 341
+        },
+        {
+          "symbol": "control_logic_delay.route_wlen",
+          "line": 343,
+          "end_line": 356
+        },
+        {
+          "symbol": "control_logic_delay.create_pen_row",
+          "line": 358,
+          "end_line": 361
+        },
+        {
+          "symbol": "control_logic_delay.place_pen_row",
+          "line": 363,
+          "end_line": 369
+        },
+        {
+          "symbol": "control_logic_delay.route_pen",
+          "line": 371,
+          "end_line": 385
+        },
+        {
+          "symbol": "control_logic_delay.create_sen_row",
+          "line": 387,
+          "end_line": 395
+        },
+        {
+          "symbol": "control_logic_delay.place_sen_row",
+          "line": 397,
+          "end_line": 402
+        },
+        {
+          "symbol": "control_logic_delay.route_sen",
+          "line": 404,
+          "end_line": 414
+        },
+        {
+          "symbol": "control_logic_delay.create_wen_row",
+          "line": 416,
+          "end_line": 428
+        },
+        {
+          "symbol": "control_logic_delay.place_wen_row",
+          "line": 430,
+          "end_line": 436
+        },
+        {
+          "symbol": "control_logic_delay.route_wen",
+          "line": 438,
+          "end_line": 475
+        }
+      ]
+    },
+    {
+      "path": "compiler/modules/bitcell_array.py",
+      "sha256": "1d8d66a304020e0558d0ffb75321f5e35810d082f9eb715da8029cd4f6245c1f",
+      "symbols": [
+        {
+          "symbol": "bitcell_array.__init__",
+          "line": 22,
+          "end_line": 33
+        },
+        {
+          "symbol": "bitcell_array.create_netlist",
+          "line": 39,
+          "end_line": 43
+        },
+        {
+          "symbol": "bitcell_array.create_layout",
+          "line": 45,
+          "end_line": 56
+        },
+        {
+          "symbol": "bitcell_array.add_modules",
+          "line": 58,
+          "end_line": 60
+        },
+        {
+          "symbol": "bitcell_array.create_instances",
+          "line": 62,
+          "end_line": 85
+        },
+        {
+          "symbol": "bitcell_array.analytical_power",
+          "line": 87,
+          "end_line": 103
+        },
+        {
+          "symbol": "bitcell_array.gen_wl_wire",
+          "line": 105,
+          "end_line": 113
+        },
+        {
+          "symbol": "bitcell_array.gen_bl_wire",
+          "line": 115,
+          "end_line": 124
+        },
+        {
+          "symbol": "bitcell_array.graph_exclude_bits",
+          "line": 126,
+          "end_line": 135
+        },
+        {
+          "symbol": "bitcell_array.get_cell_name",
+          "line": 137,
+          "end_line": 139
+        }
+      ]
+    },
+    {
+      "path": "compiler/modules/capped_replica_bitcell_array.py",
+      "sha256": "dcf68c6d3a94d900ba124f22070c967bff40f2b5ac7e5cb5509dc29d7d0abcd8",
+      "symbols": [
+        {
+          "symbol": "capped_replica_bitcell_array.__init__",
+          "line": 25,
+          "end_line": 64
+        },
+        {
+          "symbol": "capped_replica_bitcell_array.create_netlist",
+          "line": 66,
+          "end_line": 70
+        },
+        {
+          "symbol": "capped_replica_bitcell_array.add_modules",
+          "line": 72,
+          "end_line": 126
+        },
+        {
+          "symbol": "capped_replica_bitcell_array.add_pins",
+          "line": 128,
+          "end_line": 146
+        },
+        {
+          "symbol": "capped_replica_bitcell_array.add_bitline_pins",
+          "line": 148,
+          "end_line": 157
+        },
+        {
+          "symbol": "capped_replica_bitcell_array.add_wordline_pins",
+          "line": 159,
+          "end_line": 186
+        },
+        {
+          "symbol": "capped_replica_bitcell_array.create_instances",
+          "line": 188,
+          "end_line": 220
+        },
+        {
+          "symbol": "capped_replica_bitcell_array.create_layout",
+          "line": 222,
+          "end_line": 256
+        },
+        {
+          "symbol": "capped_replica_bitcell_array.route_power_ring",
+          "line": 259,
+          "end_line": 280
+        },
+        {
+          "symbol": "capped_replica_bitcell_array.get_main_array_top",
+          "line": 282,
+          "end_line": 283
+        },
+        {
+          "symbol": "capped_replica_bitcell_array.get_main_array_bottom",
+          "line": 285,
+          "end_line": 286
+        },
+        {
+          "symbol": "capped_replica_bitcell_array.get_main_array_left",
+          "line": 288,
+          "end_line": 289
+        },
+        {
+          "symbol": "capped_replica_bitcell_array.get_main_array_right",
+          "line": 291,
+          "end_line": 292
+        },
+        {
+          "symbol": "capped_replica_bitcell_array.get_replica_top",
+          "line": 295,
+          "end_line": 296
+        },
+        {
+          "symbol": "capped_replica_bitcell_array.get_replica_bottom",
+          "line": 298,
+          "end_line": 299
+        },
+        {
+          "symbol": "capped_replica_bitcell_array.get_replica_left",
+          "line": 301,
+          "end_line": 302
+        },
+        {
+          "symbol": "capped_replica_bitcell_array.get_replica_right",
+          "line": 304,
+          "end_line": 305
+        },
+        {
+          "symbol": "capped_replica_bitcell_array.get_column_offsets",
+          "line": 307,
+          "end_line": 313
+        },
+        {
+          "symbol": "capped_replica_bitcell_array.add_end_caps",
+          "line": 315,
+          "end_line": 338
+        },
+        {
+          "symbol": "capped_replica_bitcell_array.add_layout_pins",
+          "line": 340,
+          "end_line": 362
+        },
+        {
+          "symbol": "capped_replica_bitcell_array.route_supplies",
+          "line": 365,
+          "end_line": 419
+        },
+        {
+          "symbol": "capped_replica_bitcell_array.route_unused_wordlines",
+          "line": 421,
+          "end_line": 440
+        },
+        {
+          "symbol": "capped_replica_bitcell_array.route_side_pin",
+          "line": 442,
+          "end_line": 453
+        },
+        {
+          "symbol": "capped_replica_bitcell_array.route_vertical_side_pin",
+          "line": 455,
+          "end_line": 476
+        },
+        {
+          "symbol": "capped_replica_bitcell_array.route_horizontal_side_pin",
+          "line": 478,
+          "end_line": 499
+        },
+        {
+          "symbol": "capped_replica_bitcell_array.connect_side_pin",
+          "line": 501,
+          "end_line": 517
+        },
+        {
+          "symbol": "capped_replica_bitcell_array.connect_horizontal_side_pin",
+          "line": 519,
+          "end_line": 538
+        },
+        {
+          "symbol": "capped_replica_bitcell_array.connect_vertical_side_pin",
+          "line": 540,
+          "end_line": 559
+        },
+        {
+          "symbol": "capped_replica_bitcell_array._strap_side_key",
+          "line": 561,
+          "end_line": 562
+        },
+        {
+          "symbol": "capped_replica_bitcell_array.debug_print_strap_routing_endpoints",
+          "line": 564,
+          "end_line": 614
+        },
+        {
+          "symbol": "capped_replica_bitcell_array._pwr_stack",
+          "line": 616,
+          "end_line": 618
+        },
+        {
+          "symbol": "capped_replica_bitcell_array._strap_m3_merge_width",
+          "line": 620,
+          "end_line": 629
+        },
+        {
+          "symbol": "capped_replica_bitcell_array._strap_merge_minsep_seg",
+          "line": 631,
+          "end_line": 659
+        },
+        {
+          "symbol": "capped_replica_bitcell_array._bridge_close_strap_taps",
+          "line": 661,
+          "end_line": 720
+        },
+        {
+          "symbol": "capped_replica_bitcell_array.analytical_power",
+          "line": 722,
+          "end_line": 737
+        },
+        {
+          "symbol": "capped_replica_bitcell_array.gen_bl_wire",
+          "line": 740,
+          "end_line": 748
+        },
+        {
+          "symbol": "capped_replica_bitcell_array.graph_exclude_bits",
+          "line": 750,
+          "end_line": 754
+        },
+        {
+          "symbol": "capped_replica_bitcell_array.graph_exclude_replica_col_bits",
+          "line": 756,
+          "end_line": 760
+        },
+        {
+          "symbol": "capped_replica_bitcell_array.get_cell_name",
+          "line": 762,
+          "end_line": 766
+        },
+        {
+          "symbol": "capped_replica_bitcell_array.clear_exclude_bits",
+          "line": 768,
+          "end_line": 772
+        }
+      ]
+    },
+    {
+      "path": "compiler/modules/local_bitcell_array.py",
+      "sha256": "79d4baf01122e21dfd65ce2f0d68b38230aff15a171c4b5a9c58e71f438d851e",
+      "symbols": [
+        {
+          "symbol": "local_bitcell_array.__init__",
+          "line": 22,
+          "end_line": 54
+        },
+        {
+          "symbol": "local_bitcell_array.create_netlist",
+          "line": 60,
+          "end_line": 64
+        },
+        {
+          "symbol": "local_bitcell_array.create_layout",
+          "line": 66,
+          "end_line": 76
+        },
+        {
+          "symbol": "local_bitcell_array.add_modules",
+          "line": 78,
+          "end_line": 95
+        },
+        {
+          "symbol": "local_bitcell_array.add_pins",
+          "line": 97,
+          "end_line": 134
+        },
+        {
+          "symbol": "local_bitcell_array.create_instances",
+          "line": 136,
+          "end_line": 175
+        },
+        {
+          "symbol": "local_bitcell_array.place",
+          "line": 177,
+          "end_line": 197
+        },
+        {
+          "symbol": "local_bitcell_array.add_layout_pins",
+          "line": 199,
+          "end_line": 209
+        },
+        {
+          "symbol": "local_bitcell_array.route",
+          "line": 211,
+          "end_line": 286
+        },
+        {
+          "symbol": "local_bitcell_array.get_main_array_top",
+          "line": 288,
+          "end_line": 289
+        },
+        {
+          "symbol": "local_bitcell_array.get_main_array_bottom",
+          "line": 291,
+          "end_line": 292
+        },
+        {
+          "symbol": "local_bitcell_array.get_main_array_left",
+          "line": 294,
+          "end_line": 295
+        },
+        {
+          "symbol": "local_bitcell_array.get_main_array_right",
+          "line": 297,
+          "end_line": 298
+        },
+        {
+          "symbol": "local_bitcell_array.get_column_offsets",
+          "line": 300,
+          "end_line": 306
+        },
+        {
+          "symbol": "local_bitcell_array.graph_exclude_bits",
+          "line": 308,
+          "end_line": 312
+        },
+        {
+          "symbol": "local_bitcell_array.graph_exclude_replica_col_bits",
+          "line": 314,
+          "end_line": 319
+        },
+        {
+          "symbol": "local_bitcell_array.get_cell_name",
+          "line": 321,
+          "end_line": 323
+        },
+        {
+          "symbol": "local_bitcell_array.clear_exclude_bits",
+          "line": 325,
+          "end_line": 329
+        }
+      ]
+    },
+    {
+      "path": "compiler/modules/global_bitcell_array.py",
+      "sha256": "d8ad62bce28203fd4bb22ca5d529d77664b113064d266c0af502ec45e365f5e6",
+      "symbols": [
+        {
+          "symbol": "global_bitcell_array.__init__",
+          "line": 23,
+          "end_line": 51
+        },
+        {
+          "symbol": "global_bitcell_array.create_netlist",
+          "line": 53,
+          "end_line": 57
+        },
+        {
+          "symbol": "global_bitcell_array.create_layout",
+          "line": 59,
+          "end_line": 69
+        },
+        {
+          "symbol": "global_bitcell_array.add_modules",
+          "line": 71,
+          "end_line": 108
+        },
+        {
+          "symbol": "global_bitcell_array.add_pins",
+          "line": 110,
+          "end_line": 116
+        },
+        {
+          "symbol": "global_bitcell_array.add_bitline_pins",
+          "line": 118,
+          "end_line": 145
+        },
+        {
+          "symbol": "global_bitcell_array.add_wordline_pins",
+          "line": 147,
+          "end_line": 172
+        },
+        {
+          "symbol": "global_bitcell_array.create_instances",
+          "line": 174,
+          "end_line": 208
+        },
+        {
+          "symbol": "global_bitcell_array.place",
+          "line": 210,
+          "end_line": 217
+        },
+        {
+          "symbol": "global_bitcell_array.route",
+          "line": 219,
+          "end_line": 221
+        },
+        {
+          "symbol": "global_bitcell_array.add_layout_pins",
+          "line": 223,
+          "end_line": 273
+        },
+        {
+          "symbol": "global_bitcell_array.get_main_array_top",
+          "line": 275,
+          "end_line": 276
+        },
+        {
+          "symbol": "global_bitcell_array.get_main_array_bottom",
+          "line": 278,
+          "end_line": 279
+        },
+        {
+          "symbol": "global_bitcell_array.get_main_array_left",
+          "line": 281,
+          "end_line": 282
+        },
+        {
+          "symbol": "global_bitcell_array.get_main_array_right",
+          "line": 284,
+          "end_line": 285
+        },
+        {
+          "symbol": "global_bitcell_array.get_column_offsets",
+          "line": 287,
+          "end_line": 294
+        },
+        {
+          "symbol": "global_bitcell_array.graph_exclude_bits",
+          "line": 296,
+          "end_line": 319
+        },
+        {
+          "symbol": "global_bitcell_array.graph_exclude_replica_col_bits",
+          "line": 321,
+          "end_line": 327
+        },
+        {
+          "symbol": "global_bitcell_array.get_cell_name",
+          "line": 329,
+          "end_line": 348
+        },
+        {
+          "symbol": "global_bitcell_array.clear_exclude_bits",
+          "line": 350,
+          "end_line": 356
+        },
+        {
+          "symbol": "global_bitcell_array.graph_exclude_dffs",
+          "line": 358,
+          "end_line": 361
+        }
+      ]
+    },
+    {
+      "path": "compiler/base/verilog.py",
+      "sha256": "955b318ea6d18bce005c5721b62db3cacc4e94230174cd2e26f94b1d7226a40f",
+      "symbols": [
+        {
+          "symbol": "verilog.__init__",
+          "line": 17,
+          "end_line": 18
+        },
+        {
+          "symbol": "verilog.verilog_write",
+          "line": 20,
+          "end_line": 114
+        },
+        {
+          "symbol": "verilog.register_inputs",
+          "line": 116,
+          "end_line": 121
+        },
+        {
+          "symbol": "verilog.add_regs",
+          "line": 123,
+          "end_line": 141
+        },
+        {
+          "symbol": "verilog.add_flops",
+          "line": 143,
+          "end_line": 186
+        },
+        {
+          "symbol": "verilog.add_inputs_outputs",
+          "line": 188,
+          "end_line": 207
+        },
+        {
+          "symbol": "verilog.add_write_block",
+          "line": 209,
+          "end_line": 243
+        },
+        {
+          "symbol": "verilog.add_read_block",
+          "line": 245,
+          "end_line": 259
+        },
+        {
+          "symbol": "verilog.add_address_check",
+          "line": 261,
+          "end_line": 274
+        },
+        {
+          "symbol": "verilog.add_write_read_checks",
+          "line": 276,
+          "end_line": 285
+        }
+      ]
+    },
+    {
+      "path": "compiler/characterizer/delay.py",
+      "sha256": "0941b0f7fc14dcce75a5fb2a7ab89740f904c0210e6e2d21438e064efb6014af",
+      "symbols": [
+        {
+          "symbol": "delay.__init__",
+          "line": 40,
+          "end_line": 60
+        },
+        {
+          "symbol": "delay.create_measurement_objects",
+          "line": 62,
+          "end_line": 67
+        },
+        {
+          "symbol": "delay.check_meas_names",
+          "line": 69,
+          "end_line": 80
+        },
+        {
+          "symbol": "delay.create_read_port_measurement_objects",
+          "line": 82,
+          "end_line": 130
+        },
+        {
+          "symbol": "delay.create_bitline_measurement_objects",
+          "line": 132,
+          "end_line": 153
+        },
+        {
+          "symbol": "delay.create_write_port_measurement_objects",
+          "line": 155,
+          "end_line": 174
+        },
+        {
+          "symbol": "delay.create_debug_measurement_objects",
+          "line": 176,
+          "end_line": 194
+        },
+        {
+          "symbol": "delay.create_read_bit_measures",
+          "line": 196,
+          "end_line": 208
+        },
+        {
+          "symbol": "delay.create_write_bit_measures",
+          "line": 210,
+          "end_line": 222
+        },
+        {
+          "symbol": "delay.get_bit_measures",
+          "line": 224,
+          "end_line": 254
+        },
+        {
+          "symbol": "delay.create_sen_and_bitline_path_measures",
+          "line": 256,
+          "end_line": 284
+        },
+        {
+          "symbol": "delay.remove_duplicate_meas_names",
+          "line": 286,
+          "end_line": 296
+        },
+        {
+          "symbol": "delay.create_delay_path_measures",
+          "line": 298,
+          "end_line": 320
+        },
+        {
+          "symbol": "delay.get_meas_directions",
+          "line": 322,
+          "end_line": 348
+        },
+        {
+          "symbol": "delay.set_load_slew",
+          "line": 350,
+          "end_line": 354
+        },
+        {
+          "symbol": "delay.check_arguments",
+          "line": 356,
+          "end_line": 374
+        },
+        {
+          "symbol": "delay.write_generic_stimulus",
+          "line": 376,
+          "end_line": 391
+        },
+        {
+          "symbol": "delay.write_delay_stimulus",
+          "line": 393,
+          "end_line": 454
+        },
+        {
+          "symbol": "delay.write_power_stimulus",
+          "line": 456,
+          "end_line": 511
+        },
+        {
+          "symbol": "delay.get_measure_variants",
+          "line": 513,
+          "end_line": 535
+        },
+        {
+          "symbol": "delay.get_delay_measure_variants",
+          "line": 537,
+          "end_line": 557
+        },
+        {
+          "symbol": "delay.get_power_measure_variants",
+          "line": 559,
+          "end_line": 566
+        },
+        {
+          "symbol": "delay.get_volt_at_measure_variants",
+          "line": 568,
+          "end_line": 579
+        },
+        {
+          "symbol": "delay.get_volt_when_measure_variants",
+          "line": 581,
+          "end_line": 589
+        },
+        {
+          "symbol": "delay.write_delay_measures_read_port",
+          "line": 591,
+          "end_line": 600
+        },
+        {
+          "symbol": "delay.write_delay_measures_write_port",
+          "line": 602,
+          "end_line": 611
+        },
+        {
+          "symbol": "delay.write_delay_measures",
+          "line": 613,
+          "end_line": 632
+        },
+        {
+          "symbol": "delay.load_pex_net",
+          "line": 634,
+          "end_line": 648
+        },
+        {
+          "symbol": "delay.load_all_measure_nets",
+          "line": 650,
+          "end_line": 666
+        },
+        {
+          "symbol": "delay.write_simulation_saves",
+          "line": 668,
+          "end_line": 710
+        },
+        {
+          "symbol": "delay.write_power_measures",
+          "line": 712,
+          "end_line": 726
+        },
+        {
+          "symbol": "delay.find_feasible_period_one_port",
+          "line": 728,
+          "end_line": 776
+        },
+        {
+          "symbol": "delay.find_feasible_period",
+          "line": 778,
+          "end_line": 803
+        },
+        {
+          "symbol": "delay.run_delay_simulation",
+          "line": 805,
+          "end_line": 819
+        },
+        {
+          "symbol": "delay.check_measurements",
+          "line": 821,
+          "end_line": 869
+        },
+        {
+          "symbol": "delay.check_sen_measure",
+          "line": 871,
+          "end_line": 880
+        },
+        {
+          "symbol": "delay.check_read_debug_measures",
+          "line": 882,
+          "end_line": 920
+        },
+        {
+          "symbol": "delay.check_bit_measures",
+          "line": 922,
+          "end_line": 953
+        },
+        {
+          "symbol": "delay.check_bitline_meas",
+          "line": 955,
+          "end_line": 967
+        },
+        {
+          "symbol": "delay.check_path_measures",
+          "line": 969,
+          "end_line": 982
+        },
+        {
+          "symbol": "delay.run_power_simulation",
+          "line": 984,
+          "end_line": 1006
+        },
+        {
+          "symbol": "delay.check_valid_delays",
+          "line": 1008,
+          "end_line": 1049
+        },
+        {
+          "symbol": "delay.find_min_period",
+          "line": 1051,
+          "end_line": 1071
+        },
+        {
+          "symbol": "delay.find_min_period_one_port",
+          "line": 1073,
+          "end_line": 1110
+        },
+        {
+          "symbol": "delay.try_period",
+          "line": 1113,
+          "end_line": 1145
+        },
+        {
+          "symbol": "delay.set_probe",
+          "line": 1147,
+          "end_line": 1153
+        },
+        {
+          "symbol": "delay.prepare_netlist",
+          "line": 1155,
+          "end_line": 1174
+        },
+        {
+          "symbol": "delay.recover_measurment_objects",
+          "line": 1176,
+          "end_line": 1256
+        },
+        {
+          "symbol": "delay.set_spice_names",
+          "line": 1258,
+          "end_line": 1274
+        },
+        {
+          "symbol": "delay.analysis_init",
+          "line": 1276,
+          "end_line": 1290
+        },
+        {
+          "symbol": "delay.analyze",
+          "line": 1292,
+          "end_line": 1338
+        },
+        {
+          "symbol": "delay.alter_lh_char_data",
+          "line": 1340,
+          "end_line": 1346
+        },
+        {
+          "symbol": "delay.simulate_loads_and_slews",
+          "line": 1348,
+          "end_line": 1370
+        },
+        {
+          "symbol": "delay.get_delay_lists",
+          "line": 1372,
+          "end_line": 1386
+        },
+        {
+          "symbol": "delay.calculate_inverse_address",
+          "line": 1388,
+          "end_line": 1406
+        },
+        {
+          "symbol": "delay.gen_test_cycles_one_port",
+          "line": 1408,
+          "end_line": 1483
+        },
+        {
+          "symbol": "delay.get_available_port",
+          "line": 1485,
+          "end_line": 1492
+        },
+        {
+          "symbol": "delay.set_stimulus_variables",
+          "line": 1494,
+          "end_line": 1496
+        },
+        {
+          "symbol": "delay.create_test_cycles",
+          "line": 1498,
+          "end_line": 1535
+        },
+        {
+          "symbol": "delay.gen_data",
+          "line": 1537,
+          "end_line": 1543
+        },
+        {
+          "symbol": "delay.gen_addr",
+          "line": 1545,
+          "end_line": 1554
+        },
+        {
+          "symbol": "delay.gen_control",
+          "line": 1556,
+          "end_line": 1565
+        }
+      ]
+    },
+    {
+      "path": "technology/sky130/custom/sky130_bitcell_array.py",
+      "sha256": "fac569f9e7c760afe3836b53329e77029fd0ef352b66e3c61f2362ee991fde27",
+      "symbols": [
+        {
+          "symbol": "sky130_bitcell_array.__init__",
+          "line": 22,
+          "end_line": 27
+        },
+        {
+          "symbol": "sky130_bitcell_array.add_modules",
+          "line": 28,
+          "end_line": 38
+        },
+        {
+          "symbol": "sky130_bitcell_array.create_instances",
+          "line": 40,
+          "end_line": 71
+        }
+      ]
+    },
+    {
+      "path": "technology/sky130/tech/tech.py",
+      "sha256": "5108d6f05687dd076df5aae05f72122b736bcf4ea7c919c1f626a93e95341212",
+      "symbols": []
+    },
+    {
+      "path": "technology/sky130/tech/tech_configs/tech_cypress_cell.py",
+      "sha256": "808ee03f68ae16cb801b6932952d137baac950dcbb0579980fadc8dd405f3efb",
+      "symbols": []
+    }
+  ]
+}
