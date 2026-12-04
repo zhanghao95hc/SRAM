@@ -8,6 +8,8 @@
 
 进一步的布局路径、远近端裕量定义及当前 characterizer 的实现审查，见 [版图、远近端裕量与 Liberty 表征](layout_margin_lib.md)。
 
+读写操作中的控制分发、近远端数据到达及裕量窗口，见 [时序图与读图说明](timing_diagrams.md)。图采用教学假设值，非 SPICE/PEX 波形。
+
 ## 1. 从哪一层进入
 
 ```text

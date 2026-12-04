@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="1807" viewBox="0 0 1560 1807">
+<rect width="100%" height="100%" fill="white"/>
+<style>text{font-family:"Microsoft YaHei","Noto Sans CJK SC",sans-serif}</style>
+<text x="30.00" y="54.00" font-size="36" fill="#243344">写时序：局部有效写窗口与写支持结束后的尾窗</text>
+<text x="30.00" y="97.00" font-size="25" fill="#243344">u 为示意时间单位：不是 ns、不是 SPICE/PEX；正常连续访问，起点继承上一周期。</text>
+<text x="30.00" y="137.00" font-size="25" fill="#243344">N=左下候选 + SA/WD jN；F=右上候选 + SA/WD jF。两次备选访问叠图，不同时选中两行。</text>
+<text x="30.00" y="175.00" font-size="24" fill="#6d7d8e">固定公共控制事件以比较路径差异；真实 RBL 也随地址/PVT/失配变化。斜虚线表示传播关系。</text>
+<polyline points="385.00,274.00 385.00,1622.00" fill="none" stroke="#dce4ec" stroke-width="1"/>
+<text x="378.50" y="259.00" font-size="23" fill="#6d7d8e">0</text>
+<polyline points="476.67,274.00 476.67,1622.00" fill="none" stroke="#dce4ec" stroke-width="1"/>
+<polyline points="568.33,274.00 568.33,1622.00" fill="none" stroke="#dce4ec" stroke-width="1"/>
+<text x="555.33" y="259.00" font-size="23" fill="#6d7d8e">50</text>
+<polyline points="660.00,274.00 660.00,1622.00" fill="none" stroke="#dce4ec" stroke-width="1"/>
+<polyline points="751.67,274.00 751.67,1622.00" fill="none" stroke="#dce4ec" stroke-width="1"/>
+<text x="732.17" y="259.00" font-size="23" fill="#6d7d8e">100</text>
+<polyline points="843.33,274.00 843.33,1622.00" fill="none" stroke="#dce4ec" stroke-width="1"/>
+<polyline points="935.00,274.00 935.00,1622.00" fill="none" stroke="#dce4ec" stroke-width="1"/>
+<text x="915.50" y="259.00" font-size="23" fill="#6d7d8e">150</text>
+<polyline points="1026.67,274.00 1026.67,1622.00" fill="none" stroke="#dce4ec" stroke-width="1"/>
+<polyline points="1118.33,274.00 1118.33,1622.00" fill="none" stroke="#dce4ec" stroke-width="1"/>
+<text x="1098.83" y="259.00" font-size="23" fill="#6d7d8e">200</text>
+<polyline points="1210.00,274.00 1210.00,1622.00" fill="none" stroke="#dce4ec" stroke-width="1"/>
+<polyline points="1301.67,274.00 1301.67,1622.00" fill="none" stroke="#dce4ec" stroke-width="1"/>
+<text x="1282.17" y="259.00" font-size="23" fill="#6d7d8e">250</text>
+<polyline points="1393.33,274.00 1393.33,1622.00" fill="none" stroke="#dce4ec" stroke-width="1"/>
+<polyline points="1485.00,274.00 1485.00,1622.00" fill="none" stroke="#dce4ec" stroke-width="1"/>
+<text x="1465.50" y="259.00" font-size="23" fill="#6d7d8e">300</text>
+<text x="385.00" y="226.00" font-size="24" fill="#34485d">↑ 采样</text>
+<text x="718.17" y="226.00" font-size="24" fill="#34485d">↓ 访问</text>
+<text x="1048.83" y="226.00" font-size="24" fill="#34485d">↑ 结束 / 恢复</text>
+<text x="28.00" y="323.00" font-size="26" fill="#243344">外部 CLK</text>
+<text x="28.00" y="352.00" font-size="21" fill="#6d7d8e">clk_buf / DFF 采样再延迟 2u</text>
+<polyline points="385.00,358.00 1485.00,358.00" fill="none" stroke="#edf1f5" stroke-width="1"/>
+<polyline points="385.00,313.50 749.67,313.50 753.67,340.50 1116.33,340.50 1120.33,313.50 1485.00,313.50" fill="none" stroke="#34485d" stroke-width="3"/>
+<text x="28.00" y="397.00" font-size="26" fill="#243344">p_en_bar @ controller</text>
+<text x="28.00" y="426.00" font-size="21" fill="#6d7d8e">0 = 请求预充</text>
+<polyline points="385.00,432.00 1485.00,432.00" fill="none" stroke="#edf1f5" stroke-width="1"/>
+<polyline points="385.00,387.50 493.00,387.50 497.00,414.50 632.33,414.50 636.33,387.50 1226.33,387.50 1230.33,414.50 1365.67,414.50 1369.67,387.50 1485.00,387.50" fill="none" stroke="#34485d" stroke-width="3"/>
+<text x="483.00" y="382.50" font-size="21" fill="#34485d">30</text>
+<text x="622.33" y="382.50" font-size="21" fill="#34485d">68</text>
+<text x="1210.33" y="382.50" font-size="21" fill="#34485d">230</text>
+<text x="28.00" y="471.00" font-size="26" fill="#243344">P_on @ 本地预充器</text>
+<text x="28.00" y="500.00" font-size="21" fill="#6d7d8e">蓝N：35–73；橙F：38–76</text>
+<polyline points="385.00,506.00 1485.00,506.00" fill="none" stroke="#edf1f5" stroke-width="1"/>
+<polyline points="385.00,469.50 511.33,469.50 515.33,454.50 650.67,454.50 654.67,469.50 1244.67,469.50 1248.67,454.50 1384.00,454.50 1388.00,469.50 1485.00,469.50" fill="none" stroke="#176baf" stroke-width="3"/>
+<polyline points="385.00,498.50 522.33,498.50 526.33,483.50 661.67,483.50 665.67,498.50 1255.67,498.50 1259.67,483.50 1395.00,483.50 1399.00,498.50 1485.00,498.50" fill="none" stroke="#b85c17" stroke-width="3"/>
+<text x="28.00" y="557.00" font-size="26" fill="#243344">wl_en @ controller</text>
+<polyline points="385.00,580.00 1485.00,580.00" fill="none" stroke="#edf1f5" stroke-width="1"/>
+<polyline points="385.00,535.50 427.00,535.50 431.00,562.50 793.67,562.50 797.67,535.50 1160.33,535.50 1164.33,562.50 1485.00,562.50" fill="none" stroke="#34485d" stroke-width="3"/>
+<text x="777.67" y="530.50" font-size="21" fill="#34485d">112</text>
+<text x="1144.33" y="530.50" font-size="21" fill="#34485d">212</text>
+<text x="28.00" y="619.00" font-size="26" fill="#176baf">WL @ cell N</text>
+<text x="28.00" y="648.00" font-size="21" fill="#6d7d8e">左下候选；上升传播 6u</text>
+<polyline points="385.00,654.00 1485.00,654.00" fill="none" stroke="#edf1f5" stroke-width="1"/>
+<polyline points="385.00,609.50 449.00,609.50 453.00,636.50 815.67,636.50 819.67,609.50 1182.33,609.50 1186.33,636.50 1485.00,636.50" fill="none" stroke="#176baf" stroke-width="3"/>
+<text x="799.67" y="604.50" font-size="21" fill="#176baf">118</text>
+<text x="1166.33" y="604.50" font-size="21" fill="#176baf">218</text>
+<text x="28.00" y="693.00" font-size="26" fill="#b85c17">WL @ cell F</text>
+<text x="28.00" y="722.00" font-size="21" fill="#6d7d8e">右上候选；上升传播 18u</text>
+<polyline points="385.00,728.00 1485.00,728.00" fill="none" stroke="#edf1f5" stroke-width="1"/>
+<polyline points="385.00,683.50 493.00,683.50 497.00,710.50 859.67,710.50 863.67,683.50 1226.33,683.50 1230.33,710.50 1485.00,710.50" fill="none" stroke="#b85c17" stroke-width="3"/>
+<text x="843.67" y="678.50" font-size="21" fill="#b85c17">130</text>
+<text x="1210.33" y="678.50" font-size="21" fill="#b85c17">230</text>
+<text x="28.00" y="767.00" font-size="26" fill="#243344">RBL 电压</text>
+<text x="28.00" y="796.00" font-size="21" fill="#6d7d8e">充高 → 访问时放电</text>
+<polyline points="385.00,802.00 1485.00,802.00" fill="none" stroke="#edf1f5" stroke-width="1"/>
+<polyline points="385.00,784.50 540.67,784.50 544.67,757.50 933.00,757.50 937.00,784.50 1274.00,784.50 1278.00,757.50 1485.00,757.50" fill="none" stroke="#795c9d" stroke-width="3"/>
+<text x="530.67" y="752.50" font-size="21" fill="#795c9d">43</text>
+<text x="917.00" y="752.50" font-size="21" fill="#795c9d">150</text>
+<text x="1258.00" y="752.50" font-size="21" fill="#795c9d">243</text>
+<text x="28.00" y="841.00" font-size="26" fill="#243344">R = 延迟后的 !RBL</text>
+<text x="28.00" y="870.00" font-size="21" fill="#6d7d8e">门控恢复65→B↑104：余39u</text>
+<polyline points="385.00,876.00 1485.00,876.00" fill="none" stroke="#edf1f5" stroke-width="1"/>
+<polyline points="385.00,831.50 614.00,831.50 618.00,858.50 995.33,858.50 999.33,831.50 1347.33,831.50 1351.33,858.50 1485.00,858.50" fill="none" stroke="#795c9d" stroke-width="3"/>
+<text x="604.00" y="826.50" font-size="21" fill="#795c9d">63</text>
+<text x="979.33" y="826.50" font-size="21" fill="#795c9d">167</text>
+<text x="1331.33" y="826.50" font-size="21" fill="#795c9d">263</text>
+<polyline points="495.00,414.00 513.33,455.00" fill="none" stroke="#93a3b6" stroke-width="1" stroke-dasharray="6 5"/>
+<polyline points="495.00,414.00 524.33,483.00" fill="none" stroke="#93a3b6" stroke-width="1" stroke-dasharray="6 5"/>
+<polyline points="795.67,536.00 817.67,610.00" fill="none" stroke="#93a3b6" stroke-width="1" stroke-dasharray="6 5"/>
+<polyline points="795.67,536.00 861.67,684.00" fill="none" stroke="#93a3b6" stroke-width="1" stroke-dasharray="6 5"/>
+<polyline points="1162.33,562.00 1184.33,636.00" fill="none" stroke="#93a3b6" stroke-width="1" stroke-dasharray="6 5"/>
+<polyline points="1162.33,562.00 1228.33,710.00" fill="none" stroke="#93a3b6" stroke-width="1" stroke-dasharray="6 5"/>
+<polyline points="935.00,771.00 997.33,845.00" fill="none" stroke="#93a3b6" stroke-width="1" stroke-dasharray="6 5"/>
+<text x="28.00" y="915.00" font-size="26" fill="#243344">w_en @ controller</text>
+<text x="28.00" y="944.00" font-size="21" fill="#6d7d8e">本图 s_en=0；R事件结束写驱动</text>
+<polyline points="385.00,950.00 1485.00,950.00" fill="none" stroke="#edf1f5" stroke-width="1"/>
+<polyline points="385.00,932.50 779.00,932.50 783.00,905.50 1013.67,905.50 1017.67,932.50 1485.00,932.50" fill="none" stroke="#34485d" stroke-width="3"/>
+<text x="763.00" y="900.50" font-size="21" fill="#34485d">108</text>
+<text x="997.67" y="900.50" font-size="21" fill="#34485d">172</text>
+<text x="28.00" y="989.00" font-size="26" fill="#243344">WEN @ 本地 WD jN/jF</text>
+<text x="28.00" y="1018.00" font-size="21" fill="#6d7d8e">N 蓝 / F 橙；使能分发与边沿偏斜</text>
+<polyline points="385.00,1024.00 1485.00,1024.00" fill="none" stroke="#edf1f5" stroke-width="1"/>
+<polyline points="385.00,987.50 793.67,987.50 797.67,972.50 1028.33,972.50 1032.33,987.50 1485.00,987.50" fill="none" stroke="#176baf" stroke-width="3"/>
+<polyline points="385.00,1016.50 815.67,1016.50 819.67,1001.50 1050.33,1001.50 1054.33,1016.50 1485.00,1016.50" fill="none" stroke="#b85c17" stroke-width="3"/>
+<polyline points="781.00,906.00 795.67,973.00" fill="none" stroke="#93a3b6" stroke-width="1" stroke-dasharray="6 5"/>
+<polyline points="781.00,906.00 817.67,1001.00" fill="none" stroke="#93a3b6" stroke-width="1" stroke-dasharray="6 5"/>
+<text x="28.00" y="1063.00" font-size="26" fill="#176baf">写支持 @ cell N</text>
+<text x="28.00" y="1092.00" font-size="21" fill="#6d7d8e">满足BL/BR写入条件的保证区间</text>
+<polyline points="385.00,1098.00 1485.00,1098.00" fill="none" stroke="#edf1f5" stroke-width="1"/>
+<polyline points="385.00,1080.50 808.33,1080.50 812.33,1053.50 1032.00,1053.50 1036.00,1080.50 1485.00,1080.50" fill="none" stroke="#176baf" stroke-width="3"/>
+<text x="792.33" y="1048.50" font-size="21" fill="#176baf">116</text>
+<text x="1016.00" y="1048.50" font-size="21" fill="#176baf">177</text>
+<text x="28.00" y="1137.00" font-size="26" fill="#b85c17">写支持 @ cell F</text>
+<text x="28.00" y="1166.00" font-size="21" fill="#6d7d8e">满足BL/BR写入条件的保证区间</text>
+<polyline points="385.00,1172.00 1485.00,1172.00" fill="none" stroke="#edf1f5" stroke-width="1"/>
+<polyline points="385.00,1154.50 845.00,1154.50 849.00,1127.50 1054.00,1127.50 1058.00,1154.50 1485.00,1154.50" fill="none" stroke="#b85c17" stroke-width="3"/>
+<text x="829.00" y="1122.50" font-size="21" fill="#b85c17">126</text>
+<text x="1038.00" y="1122.50" font-size="21" fill="#b85c17">183</text>
+<polyline points="795.67,973.00 810.33,1054.00" fill="none" stroke="#93a3b6" stroke-width="1" stroke-dasharray="6 5"/>
+<polyline points="817.67,1001.00 847.00,1128.00" fill="none" stroke="#93a3b6" stroke-width="1" stroke-dasharray="6 5"/>
+<text x="28.00" y="1211.00" font-size="26" fill="#176baf">Q / QB @ cell N</text>
+<text x="28.00" y="1240.00" font-size="21" fill="#6d7d8e">写0的期望响应；实线Q / 虚线QB</text>
+<polyline points="385.00,1246.00 1485.00,1246.00" fill="none" stroke="#edf1f5" stroke-width="1"/>
+<polyline points="385.00,1201.00 935.00,1201.00 964.33,1229.00 1485.00,1229.00" fill="none" stroke="#176baf" stroke-width="3"/>
+<polyline points="385.00,1229.00 935.00,1229.00" fill="none" stroke="#176baf" stroke-width="1" stroke-dasharray="6 5"/>
+<polyline points="935.00,1229.00 964.33,1201.00" fill="none" stroke="#176baf" stroke-width="1" stroke-dasharray="6 5"/>
+<polyline points="964.33,1201.00 1485.00,1201.00" fill="none" stroke="#176baf" stroke-width="1" stroke-dasharray="6 5"/>
+<text x="974.33" y="1206.00" font-size="21" fill="#176baf">158（示意稳定）</text>
+<text x="28.00" y="1285.00" font-size="26" fill="#b85c17">Q / QB @ cell F</text>
+<text x="28.00" y="1314.00" font-size="21" fill="#6d7d8e">写0的期望响应；实线Q / 虚线QB</text>
+<polyline points="385.00,1320.00 1485.00,1320.00" fill="none" stroke="#edf1f5" stroke-width="1"/>
+<polyline points="385.00,1275.00 990.00,1275.00 1019.33,1303.00 1485.00,1303.00" fill="none" stroke="#b85c17" stroke-width="3"/>
+<polyline points="385.00,1303.00 990.00,1303.00" fill="none" stroke="#b85c17" stroke-width="1" stroke-dasharray="6 5"/>
+<polyline points="990.00,1303.00 1019.33,1275.00" fill="none" stroke="#b85c17" stroke-width="1" stroke-dasharray="6 5"/>
+<polyline points="1019.33,1275.00 1485.00,1275.00" fill="none" stroke="#b85c17" stroke-width="1" stroke-dasharray="6 5"/>
+<text x="1029.33" y="1280.00" font-size="21" fill="#b85c17">173（示意稳定）</text>
+<text x="28.00" y="1359.00" font-size="26" fill="#243344">有效写窗口 N</text>
+<text x="28.00" y="1388.00" font-size="21" fill="#6d7d8e">灰=假定临界需求；绿=剩余宽度</text>
+<polyline points="385.00,1394.00 1485.00,1394.00" fill="none" stroke="#edf1f5" stroke-width="1"/>
+<rect x="817.67" y="1351.00" width="146.67" height="24.00" fill="#ccd5df"/>
+<rect x="964.33" y="1351.00" width="69.67" height="24.00" fill="#237151"/>
+<text x="1046.00" y="1369.00" font-size="23" fill="#237151">59 − 40 = 19u</text>
+<text x="799.67" y="1398.00" font-size="20" fill="#6d7d8e">118</text>
+<text x="1016.00" y="1398.00" font-size="20" fill="#6d7d8e">177</text>
+<text x="28.00" y="1433.00" font-size="26" fill="#243344">有效写窗口 F</text>
+<text x="28.00" y="1462.00" font-size="21" fill="#6d7d8e">灰=假定临界需求；绿=剩余宽度</text>
+<polyline points="385.00,1468.00 1485.00,1468.00" fill="none" stroke="#edf1f5" stroke-width="1"/>
+<rect x="861.67" y="1425.00" width="157.67" height="24.00" fill="#ccd5df"/>
+<rect x="1019.33" y="1425.00" width="36.67" height="24.00" fill="#237151"/>
+<text x="1068.00" y="1443.00" font-size="23" fill="#237151">53 − 43 = 10u</text>
+<text x="843.67" y="1472.00" font-size="20" fill="#6d7d8e">130</text>
+<text x="1038.00" y="1472.00" font-size="20" fill="#6d7d8e">183</text>
+<text x="28.00" y="1507.00" font-size="26" fill="#243344">写支持结束、WL仍高</text>
+<text x="28.00" y="1536.00" font-size="21" fill="#6d7d8e">有效条件结束后，须验证不回翻</text>
+<polyline points="385.00,1542.00 1485.00,1542.00" fill="none" stroke="#edf1f5" stroke-width="1"/>
+<rect x="1034.00" y="1484.00" width="150.33" height="24.00" fill="#cbddec"/>
+<text x="1196.33" y="1502.00" font-size="23" fill="#176baf">N：177→218（41u）</text>
+<rect x="1056.00" y="1516.00" width="172.33" height="24.00" fill="#f1dccb"/>
+<text x="1240.33" y="1534.00" font-size="23" fill="#b85c17">F：183→230（47u）</text>
+<text x="28.00" y="1581.00" font-size="26" fill="#243344">下一轮预充非重叠</text>
+<text x="28.00" y="1610.00" font-size="21" fill="#6d7d8e">最晚WL关=230；最早P_on=235</text>
+<polyline points="385.00,1616.00 1485.00,1616.00" fill="none" stroke="#edf1f5" stroke-width="1"/>
+<rect x="1228.33" y="1573.00" width="18.33" height="24.00" fill="#237151"/>
+<text x="1258.67" y="1591.00" font-size="23" fill="#237151">保守包络：5u</text>
+<text x="1191.50" y="1620.00" font-size="20" fill="#6d7d8e">230→235</text>
+<text x="30.00" y="1676.00" font-size="24" fill="#6d7d8e">写窗口取本地 WL 与本地 BL/BR 写支持的交集，不能用 controller w_en 的脉宽代替。</text>
+<text x="30.00" y="1715.00" font-size="24" fill="#6d7d8e">“写支持”是有效条件，不是电压方波：WD释放后BL可能仍持电荷，但不再保证相同写能力。</text>
+<text x="30.00" y="1754.00" font-size="24" fill="#6d7d8e">临界写时间40/43u是假设；Q/QB是期望响应，成功还需释放后保持与重读验证。</text>
+</svg>

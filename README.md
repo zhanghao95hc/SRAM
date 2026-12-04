@@ -36,6 +36,7 @@
 |---|---|
 | [OpenRAM 源码研究](study/README.md) | 模块调用链、地址映射、外围连接、默认控制、技术分支与源码位置 |
 | [版图、远近端裕量与 Liberty](study/layout_margin_lib.md) | 布局路径、可测裕量定义、表征限制及提速方法 |
+| [读写时序图与读图说明](study/timing_diagrams.md) | 控制器、近远端局部波形、读写窗口和恢复裕量的示意 |
 | [源码方法探查结果](study/results/source_probe.json) | 四种组织、源码索引及归一化 SHA256 |
 | [Characterizer 控制流探查](study/results/characterizer_audit.json) | 跨 corner 复用、极性覆盖、默认 corner 选择及异常的独立复现 |
 | [地址映射表](study/results/mux4_address_map.csv) | mux4 的 8,192 个逻辑 bit 到核心坐标的映射 |
