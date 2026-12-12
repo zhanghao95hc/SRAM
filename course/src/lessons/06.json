@@ -1,0 +1,117 @@
+{
+  "title": "让整行单元共享读写电路",
+  "en": "Decoders, bitlines and shared peripherals",
+  "sources": [
+    "OpenRAM/compiler/modules/hierarchical_decoder.py:93-115",
+    "OpenRAM/compiler/modules/port_address.py:159-231",
+    "OpenRAM/compiler/modules/precharge.py:107-123",
+    "OpenRAM/compiler/modules/column_mux.py:71-90",
+    "OpenRAM/compiler/modules/column_mux_array.py:100-114",
+    "OpenRAM/compiler/modules/port_data.py:293-417",
+    "OpenRAM/technology/freepdk45/sp_lib/sense_amp.sp:2-15",
+    "OpenRAM/technology/freepdk45/sp_lib/write_driver.sp:2-20",
+    "OpenRAM/compiler/modules/write_mask_and_array.py:61-77",
+    "study/results/study_256x32_mux4.v:61-74",
+    "https://doi.org/10.1049/el.2016.1976"
+  ],
+  "scenes": [
+    {
+      "title": "六位行地址如何驱动六十四行",
+      "kind": "flow",
+      "focus": "read",
+      "formula": "4 × 4 × 4 = 64",
+      "steps": ["三组二到四预译码", "末级组合选中一行", "使能门控与字线驱动"],
+      "lines": [
+        ["如果给每行都配一个六输入逻辑门，地址线要驱动大量重复的输入电容。", "A six-input gate on every row would load the address lines with many repeated input capacitances."],
+        ["看通用分级译码器的源码，六个地址位被拆成三组，每组只处理两位。", "In the generic hierarchical decoder, the six address bits are split into three groups of two."],
+        ["每组译出四根线，稳定后只有一根有效，三组一共得到十二根预译码线。", "Each group produces four lines, one active after settling. The three groups give 12 predecode lines."],
+        ["每一行从三组里各取一根线做逻辑与，能组成四乘四乘四种选择。", "Each row ANDs one line from each group, giving four times four times four possible selections."],
+        ["这让末级逻辑可以共享前级结果，代价是增加了预译码线的负载和布线。", "The final gates reuse the predecode results at the cost of extra routing and predecode loading."],
+        ["行号确定以后，还得等字线使能到达，末级驱动才会接通整行访问管。", "Even after a row is selected, its driver waits for wordline enable before turning on the row's access transistors."],
+        ["要特别检查多个地址位同时翻转的访问，观察字线打开时译码结果是否已经稳定。", "Test accesses where many address bits change together. Check whether decoding has settled when the wordline turns on."]
+      ]
+    },
+    {
+      "title": "预充和均衡分别解决什么",
+      "kind": "plot",
+      "focus": "read",
+      "formula": "Vcm = (VBL + VBR) / 2",
+      "steps": ["上周期残留差分", "两侧同时上拉与均衡", "查共模和剩余差分"],
+      "plot": {"x": "预充时间", "y": "电压 / VDD", "curves": [["BL", [0.12, 0.47, 0.69, 0.82, 0.90, 0.95, 0.97, 0.985, 0.993]], ["BR", [0.95, 0.87, 0.87, 0.90, 0.94, 0.965, 0.98, 0.99, 0.995]]]},
+      "lines": [
+        ["假设刚刚写入零，一根位线接近地，另一根接近电源，下一拍偏偏要读一。", "Suppose a write of zero leaves one bitline near ground and the other near supply. The next cycle must read one."],
+        ["如果保留原来的电压差，新单元先要抵消旧信号，才有机会建立相反的差分。", "With that residual voltage, the new cell must first cancel the old signal before developing the opposite differential."],
+        ["通用预充单元用了三只电路开关，其中两只把两根位线分别拉向电源。", "The generic precharge cell uses three PMOS switches. Two pull the bitlines up to the supply."],
+        ["第三只开关跨接在两根位线之间，让两侧共享电荷，更快消除原有的差别。", "A third switch bridges the bitlines so that charge sharing reduces the initial difference faster."],
+        ["图中两条示意曲线逐渐靠近，注意电压差接近零时，平均电压仍可能偏低。", "The two illustrative traces converge. Their difference may be near zero while their average is still too low."],
+        ["因此预充结束要量两个数，一个是两侧平均的共模电压，另一个是残余差分。", "Measure both the common-mode voltage, the average of the two lines, and the residual differential at the end of precharge."],
+        ["读之前还要确认开关确实关断，否则持续上拉会与单元放电形成竞争。", "Verify the switches turn off before the read. Otherwise the pull-ups fight the cell's discharge current."]
+      ]
+    },
+    {
+      "title": "穿过列开关，差分还剩多少",
+      "kind": "mux",
+      "focus": "read",
+      "formula": "Δt ≈ C × ΔV / I",
+      "steps": ["四条选择线互斥", "差分经过传输管", "在感放输入端测量"],
+      "lines": [
+        ["看四选一开关，每一对原始位线各用两只传输管，两只管共享一根列选信号。", "Each raw bitline pair uses two pass transistors controlled by one column-select signal in this four-way mux."],
+        ["四根选择线在有效访问期间只能开一路，否则不同列的电荷会互相影响。", "Only one of the four select lines should be active during the access. Otherwise different columns can share charge."],
+        ["读的时候，先把单元放电电流近似看成常数，用电荷守恒估算信号建立时间。", "For a first read estimate, treat the cell discharge current as constant and use charge conservation."],
+        ["假设有效电容一百飞法，目标摆幅五十毫伏，单元提供十微安放电电流。", "Assume 100 femtofarads of effective capacitance, a 50-millivolt target swing, and 10 microamps of discharge current."],
+        ["电容乘摆幅得到五飞库仑，再除以电流，得到半纳秒的粗略估计。", "Capacitance times swing gives five femtocoulombs. Dividing by current gives a rough estimate of half a nanosecond."],
+        ["真实开关有导通电阻，感放端还有额外电容，原始位线和输出端不会同步变化。", "Switch resistance and sense-input capacitance mean the raw bitline and mux output do not move in lockstep."],
+        ["这道算例只用于估计量级，决定感放何时能开，必须看开关后面的实际差分。", "This example gives only the scale. To set sense timing, inspect the actual differential after the mux."]
+      ]
+    },
+    {
+      "title": "感放如何把微小差异变成逻辑值",
+      "kind": "plot",
+      "focus": "read",
+      "formula": "ΔVeff = ΔVin − Vos",
+      "steps": ["输入跟随两侧位线", "隔离后正反馈再生", "扫失调和输出截止"],
+      "plot": {"x": "再生时间", "y": "内部电压 / VDD", "curves": [["高侧", [0.9, 0.8, 0.69, 0.63, 0.68, 0.83, 0.955, 0.99, 1]], ["低侧", [0.87, 0.76, 0.61, 0.46, 0.27, 0.10, 0.025, 0.003, 0]]]},
+      "lines": [
+        ["这里单独看另一个工艺库里四十五纳米的感放网表，借它说明锁存式感放原理。", "For a latch-type sense amp example, inspect the FreePDK45 sense amplifier netlist from a separate technology library."],
+        ["使能为低时，两个输入开关导通，内部节点跟随位线，底部放电通路关断。", "With enable low, two input switches conduct, internal nodes track the bitlines and the tail path is off."],
+        ["使能升高以后，输入开关关断，底部通路接通，交叉耦合的两侧开始再生。", "As enable rises, the inputs disconnect, the tail turns on, and the cross-coupled sides start to regenerate."],
+        ["略低的一侧会促使对侧维持更高电压，对侧又反过来把这一侧拉得更低。", "The slightly lower side helps keep the opposite node higher, which in turn pulls the lower side down further."],
+        ["两边器件有失配，就像输入端多了一份有方向的偏差，这叫输入等效失调。", "Device mismatch acts like a signed input bias. This is the input-referred offset."],
+        ["假设有效信号三十毫伏，不利失调二十毫伏，忽略噪声后只剩十毫伏。", "For a 30-millivolt input and 20 millivolts of opposing offset, only 10 millivolts remain before noise."],
+        ["净差分很小时，再生可能来不及完成，所以要对两种极性都测判决方向和用时。", "A tiny net differential may resolve too slowly. Check both decision polarity and resolution time for each input polarity."]
+      ]
+    },
+    {
+      "title": "写驱动与感放共用一对线",
+      "kind": "mux",
+      "focus": "write",
+      "formula": "DIN = 0 → BL ↓ , BR ↑",
+      "steps": ["禁止感放再生", "差分驱动反向传入", "撤销驱动再重读"],
+      "lines": [
+        ["把视线移回列开关的公共端，可以看到感放的输入和写驱动的输出接在一起。", "At the shared mux nodes, the sense amplifier inputs and write driver outputs connect to the same pair of wires."],
+        ["读操作时，写驱动的输出应当进入高阻状态，让单元建立的小信号保留下来。", "During a read, the write driver outputs should be high impedance to preserve the small signal developed by the cell."],
+        ["写操作时，先禁止感放再生，再让写驱动把一对互补电平送回选中的位线。", "During a write, disable sense regeneration and drive complementary levels back through the mux to the selected bitlines."],
+        ["沿用刚才的工艺库，输入零时，写驱动拉低正位线，同时拉高反位线。", "In the same library example, a zero input drives BL low and BR high."],
+        ["到单元这一路还要经过列开关和长导线，低电平到达时可能已经被抬高。", "The path to the cell includes the column switch and long wiring. The local low level may rise under load."],
+        ["如果只加宽写驱动，开关仍然很窄，串联电阻就可能限制进一步的改善。", "If only the driver is widened while the mux stays narrow, its series resistance may limit the improvement."],
+        ["实际调试可同时量开关两侧电压和存储节点，再撤掉驱动、关字线、重读确认。", "Probe both sides of the switch and the storage nodes, then release the driver, close the wordline and read back."]
+      ]
+    },
+    {
+      "title": "练习，哪些字节必须保持原值",
+      "kind": "bits",
+      "focus": "write",
+      "formula": "WMASK[3:0] = 0101",
+      "steps": ["四个字节分组", "写入字节零和二", "核查被屏蔽的字节"],
+      "lines": [
+        ["给三十二位数据总线配置八位写粒度，每个字节都有一位高有效写掩码。", "With a 32-bit data bus and eight-bit write granularity, each byte has one active-high write mask bit."],
+        ["这四位掩码分别和总写使能做逻辑与，再控制对应的八个写驱动。", "Each of the four mask bits is ANDed with the global write enable to control eight write drivers."],
+        ["现在让整字初值全为零，输入数据全为一，掩码从高到低是零一零一。", "Start with an all-zero word. Write all ones with a mask of zero, one, zero, one from most to least significant."],
+        ["最低位掩码为一，所以编号零到七的数据位全要写一，接下来的八位维持零。", "The low mask bit is set, so bits zero through seven become ones. The next eight bits stay zero."],
+        ["同理，编号十六到二十三的数据位写一，最高八位也应该全部保留为零。", "Likewise, bits 16 through 23 become ones, while the highest eight bits must stay zero."],
+        ["注意被屏蔽的字节仍然共享同一条字线，虽然写驱动关闭，访问管仍然可能打开。", "The masked bytes still share the wordline. Even with their write drivers off, their access transistors may be on."],
+        ["把初值和新数据互换再测一次，同时重读同一物理行的其他字，检查半选扰动。", "Swap the old and new data and repeat. Read the other words on that physical row to check for half-select disturb."]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,120 @@
+{
+  "title": "从地址到物理列",
+  "en": "From an address to a physical column",
+  "sources": [
+    "OpenRAM/compiler/sram.py:52",
+    "OpenRAM/compiler/modules/sram_1bank.py:452-514,570-649,761-785",
+    "OpenRAM/compiler/modules/bank.py:159-200,488-558",
+    "OpenRAM/compiler/sram_config.py:77-150",
+    "OpenRAM/compiler/modules/column_mux_array.py:100-122",
+    "OpenRAM/compiler/modules/port_data.py:217-261",
+    "OpenRAM/compiler/sram_factory.py:80-138",
+    "OpenRAM/technology/sky130/tech/tech.py:16-18",
+    "OpenRAM/technology/sky130/tech/tech_configs/tech_cypress_cell.py:36-63",
+    "OpenRAM/technology/sky130/custom/sky130_replica_bitcell_array.py:29-31",
+    "OpenRAM/macros/sram_configs/sky130_sram_1rw_tiny.py:29",
+    "study/probe_source.py",
+    "study/results/mux4_address_map.csv",
+    "study/results/study_256x32_mux4_spares.v:6-37"
+  ],
+  "scenes": [
+    {
+      "title": "读源码时先追一个数据位",
+      "kind": "flow",
+      "focus": "read",
+      "formula": "sram_1bank → bank → port_data",
+      "steps": ["顶层采样请求", "存储体选行选列", "数据端口读出"],
+      "lines": [
+        ["假设一次读操作只有一个数据位出错，你会去阵列里查哪一个单元？", "If just one bit of a read is wrong, which cell in the array would you inspect?"],
+        ["我们用开源存储器编译器 OpenRAM，版本固定在一点二点五十。", "We will use the open-source memory compiler OpenRAM, pinned to version 1.2.50."],
+        ["这个例子只有一个存储体，一个端口承担读和写，先关掉备用行列。", "Our example has one bank, one shared read/write port, and initially no spare rows or columns."],
+        ["进入单存储体顶层，可以找到输入寄存器、控制逻辑和存储体实例。", "In the single-bank top level, find the input registers, control logic and bank instance."],
+        ["展开存储体，先看行地址端口和列译码器，弄清哪一行、哪几列被选中。", "Inside the bank, trace the row address port and column decoder to find the active row and selected columns."],
+        ["接着沿位线走进数据端口，找到负责这个输出位的感应放大器。", "Next, follow the bitlines into the data port to find the sense amplifier for that output bit."],
+        ["实际操作时，把每一级实例名和引脚名都记下来，稍后就能用它们追查波形。", "Record the instance and pin names at each level. They will help you locate the waveforms later."]
+      ]
+    },
+    {
+      "title": "容量固定，阵列能有多宽",
+      "kind": "table",
+      "focus": "read",
+      "formula": "256 × 32 = 8192 bit = 1 KiB",
+      "steps": ["总位数保持不变", "列数随复用比增加", "比较字线和位线"],
+      "table": [["每行字数", "数据行", "数据列"], ["1", "256", "32"], ["2", "128", "64"], ["4", "64", "128"]],
+      "lines": [
+        ["存储器有二百五十六个字，每个字三十二位，总容量是一千零二十四字节。", "There are 256 words of 32 bits each, for a total of 1,024 bytes."],
+        ["在配置文件里，专门有一个参数，决定一条物理字线上排几个逻辑字。", "The words_per_row parameter sets the number of logical words on each physical wordline."],
+        ["每行放一个字，核心有二百五十六行，三十二列，每一列都对应一个输出位。", "With one word per row, the core has 256 rows and 32 columns, one per output bit."],
+        ["改成每行两个字，行数减半，列数翻倍，每两列要共用一路读写外围。", "Two words per row halve the row count and double the columns. Each column pair shares one read/write path."],
+        ["每行放四个字，就得到六十四行、一百二十八列，后面主要分析这种组织。", "Four words per row give 64 rows and 128 columns. This will be our main organization."],
+        ["单元尺寸固定时，行数减少通常让位线变短，横向列数增加又会拉长字线。", "At a fixed cell pitch, fewer rows usually shorten bitlines, while more columns lengthen wordlines."],
+        ["编译器能按单元尺寸估算接近方形的核心，实际选型还要比较外围和延迟。", "The compiler can estimate a nearly square core from cell dimensions. Also compare periphery and delay."]
+      ]
+    },
+    {
+      "title": "一次四选一究竟选了几列",
+      "kind": "mux",
+      "focus": "read",
+      "formula": "row = A[7:2]     way = A[1:0]",
+      "steps": ["高六位选一行", "低两位选四路之一", "三十二组并行"],
+      "lines": [
+        ["现在给八位字地址分工，最高六位送去选行，最低两位负责组内选列。", "Split the eight-bit word address. The upper six bits select the row, and the lower two select a column within each group."],
+        ["地址零到三使用同一条字线，直到地址四，行译码器才换到下一行。", "Addresses zero through three share a wordline. Address four moves to the next row."],
+        ["从左向右按逻辑列号每四列分成一组，第一组的四列都服务于最低数据位。", "Group logical columns in fours. All four columns in the first group serve the least significant data bit."],
+        ["假设最低两位表示二，那么每组都选编号二的那一路，也就是组内第三列。", "If the low bits encode two, every group selects way two, the third column counting from zero."],
+        ["三十二组同时完成选择，恰好接通三十二对位线，读出一个完整的字。", "All 32 groups select in parallel, connecting 32 bitline pairs for one complete word."],
+        ["这里有三十二个感放和三十二个写驱动，改变每行字数，字宽仍然不变。", "There are 32 sense amplifiers and 32 write drivers. Changing words per row leaves the word width unchanged."],
+        ["因此从一改到四，普通预充单元增至一百二十八个，感放数量却维持原值。", "Going from one to four words per row raises the data precharger count to 128 while keeping the sense amp count fixed."]
+      ]
+    },
+    {
+      "title": "用源码探查反查出错位置",
+      "kind": "array",
+      "focus": "read",
+      "formula": "A = 173, D[19] → (43, 77)",
+      "steps": ["字地址除以四", "数据位乘四加余数", "查表做逆向验证"],
+      "lines": [
+        ["回到出错的那一位，假设字地址是一百七十三，报告标出数据位编号十九。", "Return to the failing bit. Suppose the word address is 173 and the report flags data bit 19."],
+        ["下面所有编号都从零开始，地址除以四，商是四十三，余数是一。", "All indices start at zero. Dividing the address by four gives a quotient of 43 and a remainder of one."],
+        ["商就是数据行号，余数就是每一组四选一开关应该接通的支路编号。", "The quotient is the row index. The remainder is the selected way in every four-to-one switch."],
+        ["十九乘四得到这一组的起始列七十六，再加一，得到数据列七十七。", "Nineteen times four gives the group's starting column, 76. Add one to obtain data column 77."],
+        ["反过来，列号七十七除以四，商还原数据位，余数还原地址最低两位。", "In reverse, dividing column 77 by four recovers the bit index and the two low address bits."],
+        ["运行配套的源码探查脚本，打开四路复用地址表，按地址和数据位筛选这一条。", "Run the accompanying source probe and filter the four-way address map by address and data bit."],
+        ["脚本调用了原始映射方法，表里的行列属于数据核心，实际版图坐标还要再换算。", "The script calls the original mapping methods. The table gives data-core indices that still need physical coordinate mapping."]
+      ]
+    },
+    {
+      "title": "工艺覆盖怎样改变阵列",
+      "kind": "flow",
+      "focus": "read",
+      "formula": "128 + 1 = 129",
+      "steps": ["确认模块实际类型", "检查工艺阵列约束", "核查副本和备用列"],
+      "lines": [
+        ["相同的逻辑组织，换一份工艺配置，生成器实际调用的阵列类就可能变了。", "With identical logical organization, a different technology configuration can select another array class."],
+        ["模块工厂优先采用显式用户覆盖，再看工艺覆盖，最后才用默认实现。", "The factory gives explicit user overrides priority, followed by technology overrides and then the default implementation."],
+        ["打开 SKY130 工艺目录下的技术入口，默认会选用赛普拉斯单元配置。", "The SKY130 technology entry point selects the Cypress cell configuration by default."],
+        ["这个分支要求把副本列算进去以后，总列数必须是偶数。", "This branch requires an even total column count after replica columns are included."],
+        ["数据列有一百二十八个，再加一个副本列得到奇数，恰好过不了这项检查。", "Our 128 data columns plus one replica column make an odd number, which fails this check."],
+        ["增加一列备用列可以满足这项奇偶约束，其他规则与接口变化仍要单独检查。", "Adding one spare column satisfies this parity check. Other rules and interface changes still need review."],
+        ["仓库里的微型示例显式选择了另一套单元配置，复现实验时别漏掉这个区别。", "The tiny example explicitly selects a different cell configuration. Keep that distinction when reproducing results."]
+      ]
+    },
+    {
+      "title": "练习，备用行列会改接口吗",
+      "kind": "table",
+      "focus": "write",
+      "formula": "64 + 1 = 65 > 2^6",
+      "steps": ["增加备用行列", "重新计算端口宽度", "确认合法地址范围"],
+      "table": [["指标", "无备用", "各加一条"], ["行数", "64", "65"], ["行地址位", "6", "7"], ["总地址位", "8", "9"], ["数据位", "32", "33"]],
+      "lines": [
+        ["试着预测一下，给四路复用的例子各加一条备用行和备用列，接口会怎样变？", "Predict how the four-way example's interface changes if we add one spare row and one spare column."],
+        ["先只看行数，从六十四行增加到六十五行，原来的六位行地址刚好不够用。", "Start with the rows. Moving from 64 to 65 makes the original six row address bits insufficient."],
+        ["行地址扩成七位，组内选列仍然占两位，所以总地址宽度变成九位。", "The row address grows to seven bits. The two way-select bits remain, giving nine address bits in total."],
+        ["再看备用列，这个版本生成的行为模型有三十三位数据，还有独立的备用写使能。", "With the spare column, this version's behavioral model has 33 data bits and a separate spare write enable."],
+        ["九位能编码五百一十二个数，但物理阵列并没有因此多出一倍的普通存储空间。", "Nine bits encode 512 values, but the physical array has not doubled its normal storage capacity."],
+        ["系统还要规定哪些地址有效，谁来保存坏地址，修复时如何改送到备用资源。", "The system must define legal addresses, where fault addresses are stored, and how accesses are redirected to spares."],
+        ["对照两份行为模型的端口声明，就能在连入上层系统之前发现这些接口差别。", "Compare the port declarations in both behavioral models to catch these interface differences before integration."]
+      ]
+    }
+  ]
+}

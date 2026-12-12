@@ -1,0 +1,2819 @@
+﻿1
+00:00:03,000 --> 00:00:08,667
+Imagine an SRAM that occasionally misreads just a few addresses in the upper right corner.
+
+2
+00:00:08,958 --> 00:00:14,333
+Write the same data in the lower left. The same read command works every time.
+
+3
+00:00:14,625 --> 00:00:19,208
+Weak cells in that corner are one possibility. But there is another explanation.
+
+4
+00:00:19,500 --> 00:00:24,792
+The wordline may arrive late, so sensing starts before enough bitline differential develops.
+
+5
+00:00:25,083 --> 00:00:30,083
+Even a correct decision can be sampled incorrectly if it reaches the output pin too late.
+
+6
+00:00:30,375 --> 00:00:36,583
+We will trace such faults through the cells, periphery, control and layout of a small memory.
+
+7
+00:00:36,875 --> 00:00:43,125
+We will turn waveforms into timing libraries, then cover verification, yield estimation and release.
+
+8
+00:00:43,917 --> 00:00:49,375
+Caches, processor scratchpads and on-chip queues often use SRAM.
+
+9
+00:00:49,667 --> 00:00:55,417
+Static means feedback maintains the bit while power is valid and disturbances stay small.
+
+10
+00:00:55,708 --> 00:01:01,917
+A typical DRAM bit stores charge on a capacitor. Leakage makes periodic refresh necessary.
+
+11
+00:01:02,208 --> 00:01:07,917
+SRAM needs no refresh, but it still leaks current and cannot guarantee retention after power loss.
+
+12
+00:01:08,208 --> 00:01:13,375
+A static flip-flop also stores one bit. Large arrays share access circuits across many cells.
+
+13
+00:01:13,667 --> 00:01:18,583
+Random access lets you supply an address directly without reading all preceding entries.
+
+14
+00:01:18,875 --> 00:01:24,625
+Addresses are freely selectable, yet propagation along metal wires still varies by location.
+
+15
+00:01:25,417 --> 00:01:30,542
+Our example stores 256 words of 32 bits each.
+
+16
+00:01:30,833 --> 00:01:37,250
+That is 8,192 data bits, or exactly 1,024 bytes at eight bits per byte.
+
+17
+00:01:37,542 --> 00:01:42,917
+Word addresses run from 0 to 255, requiring eight address pins.
+
+18
+00:01:43,208 --> 00:01:48,583
+On a byte-addressed processor, the two low bits specify the byte offset in an aligned word.
+
+19
+00:01:48,875 --> 00:01:54,042
+Subtract the base address and convert the byte offset into a word address before accessing the macro.
+
+20
+00:01:54,333 --> 00:01:59,417
+With four words per physical row, 256 words occupy just 64 rows.
+
+21
+00:01:59,708 --> 00:02:05,000
+Each row holds 128 data bits. The periphery selects 32 of them for output.
+
+22
+00:02:05,292 --> 00:02:11,000
+This counts payload only. Replica columns, edge cells and peripheral circuits also need layout space.
+
+23
+00:02:11,792 --> 00:02:16,458
+Let us read the interface timing in the single-port behavioral model generated in this repository.
+
+24
+00:02:16,750 --> 00:02:22,500
+One access slot on this port accepts either a read request or a write request.
+
+25
+00:02:22,792 --> 00:02:28,083
+Chip select must be low. With the chip selected, write control low means write and high means read.
+
+26
+00:02:28,375 --> 00:02:33,583
+At the rising clock edge, the model samples the address, controls, input data and write mask.
+
+27
+00:02:33,875 --> 00:02:39,208
+Real registers also need setup and hold time around the sampling edge for reliable capture.
+
+28
+00:02:39,500 --> 00:02:45,208
+On the falling edge, the captured request updates memory or schedules a read output.
+
+29
+00:02:45,500 --> 00:02:50,958
+The model deliberately marks the output unknown for a while. Choose the comparison time carefully.
+
+30
+00:02:51,250 --> 00:02:56,792
+Fixed model delays illustrate behavior. Circuit characterization must establish actual pin timing.
+
+31
+00:02:57,583 --> 00:03:02,417
+The 32 data bits form four bytes, each controlled by its own write-mask bit.
+
+32
+00:03:02,708 --> 00:03:07,583
+Each pair of hexadecimal digits denotes a byte. The most significant byte appears first.
+
+33
+00:03:07,875 --> 00:03:13,875
+Write the old word first, then present four distinct new bytes so wiring errors stand out.
+
+34
+00:03:14,167 --> 00:03:19,125
+From high to low, the mask is zero, one, zero, one. A one enables an update in this model.
+
+35
+00:03:19,417 --> 00:03:25,083
+Counting from zero, bytes zero and two change. The other two keep their old values.
+
+36
+00:03:25,375 --> 00:03:30,708
+Compare all four bytes on readback. Checking only the two enabled lanes misses unintended writes.
+
+37
+00:03:31,000 --> 00:03:36,708
+Repeat with an all-zero mask to check that changes on the input leave memory intact.
+
+38
+00:03:37,500 --> 00:03:43,167
+Pause here. For word address 75 and data bit index 5, where is the corresponding cell?
+
+39
+00:03:43,458 --> 00:03:48,667
+Keep four words per row, use zero-based indices and interleave columns by bit position.
+
+40
+00:03:48,958 --> 00:03:54,542
+Dividing 75 by four gives 18 with remainder three. The row decoder selects wordline 18.
+
+41
+00:03:54,833 --> 00:03:59,625
+Remainder three selects the last column in each group of four.
+
+42
+00:03:59,917 --> 00:04:05,417
+Bit five belongs to the group starting at column 20. Adding three gives data column 23.
+
+43
+00:04:05,708 --> 00:04:11,667
+To check, add the column remainder modulo four to four times the row index. That gives address 75.
+
+44
+00:04:11,958 --> 00:04:17,417
+With these coordinates we can enter a single cell and see how it holds and delivers that bit.
+
+45
+00:04:21,208 --> 00:04:27,333
+Four central devices form two inverters, one on each side, each driving the other.
+
+46
+00:04:27,625 --> 00:04:32,292
+Each inverter has a pull-up to the supply and a pull-down to ground.
+
+47
+00:04:32,583 --> 00:04:38,000
+A high input turns on the pull-down and brings the output near ground. A low input does the reverse.
+
+48
+00:04:38,292 --> 00:04:43,875
+Suppose the left node holds zero. Its low voltage keeps the right inverter output high.
+
+49
+00:04:44,167 --> 00:04:49,417
+The high right node feeds back to keep the left pull-down on and reinforce the zero.
+
+50
+00:04:49,708 --> 00:04:55,833
+Swap the two node levels and the argument still works. The circuit has two stable states.
+
+51
+00:04:56,125 --> 00:05:01,833
+An unstable equilibrium lies between them. A tiny imbalance can determine where the cell settles.
+
+52
+00:05:02,125 --> 00:05:07,000
+At power-up, memory without initialization circuitry cannot be assumed to contain all zeros.
+
+53
+00:05:07,792 --> 00:05:13,000
+Two access devices act as controlled switches linking the storage nodes to the bitline pair.
+
+54
+00:05:13,292 --> 00:05:18,375
+Cells in a row share wordline control. Cells in a column share bitlines.
+
+55
+00:05:18,667 --> 00:05:24,417
+With its wordline low, a cell holds its state while other rows use the bitline pair.
+
+56
+00:05:24,708 --> 00:05:30,083
+Before a read, precharge both bitlines near the supply and equalize them.
+
+57
+00:05:30,375 --> 00:05:35,667
+Equalization reduces residual differential that a new read would otherwise have to overcome.
+
+58
+00:05:35,958 --> 00:05:41,917
+Release precharge and equalization, then raise the selected wordline so the cell can develop a signal.
+
+59
+00:05:42,208 --> 00:05:47,625
+If a strong precharger stays on, it fights the cell current and affects differential development.
+
+60
+00:05:48,417 --> 00:05:54,083
+Keep zero on the left and one on the right. Follow current from the precharged left bitline.
+
+61
+00:05:54,375 --> 00:06:00,083
+Current flows through the left access transistor and pull-down to ground, discharging the left bitline.
+
+62
+00:06:00,375 --> 00:06:06,250
+Their junction is the stored zero. The pull-down has finite resistance, so a voltage develops there.
+
+63
+00:06:06,542 --> 00:06:12,333
+As a rough divider, the node voltage is the bitline voltage times the pull-down share of resistance.
+
+64
+00:06:12,625 --> 00:06:18,042
+If access resistance is three times pull-down resistance, the node reaches a quarter of the bitline voltage.
+
+65
+00:06:18,333 --> 00:06:24,083
+Too much rise pulls the right node down, weakening the left pull-down. Feedback can flip the bit.
+
+66
+00:06:24,375 --> 00:06:30,667
+Device currents change with bias. The divider shows a trend. Both node trajectories determine an upset.
+
+67
+00:06:31,458 --> 00:06:36,667
+In this sketch of early readout, the right bitline stays near its initial high while the left one falls.
+
+68
+00:06:36,958 --> 00:06:42,375
+Longer bitlines usually connect more cells, adding metal and transistor capacitance.
+
+69
+00:06:42,667 --> 00:06:48,333
+For an estimate, assume 100 femtofarads on the left bitline and 20 microamps of average net discharge.
+
+70
+00:06:48,625 --> 00:06:54,125
+If the other side stays fixed, how much charge must leave the left bitline to develop 50 millivolts?
+
+71
+00:06:54,417 --> 00:07:00,125
+Capacitance times voltage change gives five femtocoulombs. Dividing by current gives 250 picoseconds.
+
+72
+00:07:00,417 --> 00:07:05,333
+With all other conditions fixed, halving the capacitance roughly halves this interval.
+
+73
+00:07:05,625 --> 00:07:11,750
+This covers bitline discharge only. Decoding, wordline propagation, column selection and sensing add delay.
+
+74
+00:07:12,042 --> 00:07:17,167
+At design time, check that the differential reaching the sense amplifier input is actually sufficient.
+
+75
+00:07:17,958 --> 00:07:23,458
+Initialize the left node to one and the right to zero. Now write zero to the left.
+
+76
+00:07:23,750 --> 00:07:29,000
+The write driver pulls the left bitline low and holds the right one high. The wordline enables access.
+
+77
+00:07:29,292 --> 00:07:34,375
+The left pull-up initially supplies current. The access path must still pull that node down.
+
+78
+00:07:34,667 --> 00:07:39,250
+Once the left node falls far enough, the right inverter raises the right node.
+
+79
+00:07:39,542 --> 00:07:44,417
+This weakens the left pull-up and turns on the left pull-down. Positive feedback now assists the write.
+
+80
+00:07:44,708 --> 00:07:50,125
+To write one, reverse the bitline drive. The low right bitline now pulls down the previous high node.
+
+81
+00:07:50,417 --> 00:07:56,208
+Device and routing mismatch can break symmetry. Verify both write directions separately.
+
+82
+00:07:56,500 --> 00:08:01,917
+After writing, release external drive, let the cell hold on its own, then read it back.
+
+83
+00:08:02,708 --> 00:08:08,542
+Suppose writes are difficult and you widen the access device. Predict the effects on both operations.
+
+84
+00:08:08,833 --> 00:08:14,375
+Assign illustrative relative strengths of two for pull-down, one for access and zero point eight for pull-up.
+
+85
+00:08:14,667 --> 00:08:20,708
+Pull-down divided by access strength gives a read ratio of two. A stronger access device lowers it to 1.6.
+
+86
+00:08:21,000 --> 00:08:25,667
+During a read of zero, the bitline can raise the internal node more easily, increasing disturb risk.
+
+87
+00:08:25,958 --> 00:08:31,250
+Access divided by pull-up strength gives a write ratio rising from 1.25 to about 1.56.
+
+88
+00:08:31,542 --> 00:08:37,042
+Pulling a high node low becomes easier, but wider access devices can load both wordlines and bitlines.
+
+89
+00:08:37,333 --> 00:08:43,542
+These strengths are simplified parameters. Compare currents at relevant biases before choosing ratios.
+
+90
+00:08:43,833 --> 00:08:49,583
+Next, compare both circuits under identical conditions for read stability and minimum write time.
+
+91
+00:08:53,375 --> 00:08:59,375
+One successful read tells us little about disturbance tolerance. Start with a DC test.
+
+92
+00:08:59,667 --> 00:09:05,375
+Fix the device models, supply and temperature. Hold the wordline low and record both bitline biases.
+
+93
+00:09:05,667 --> 00:09:11,292
+Break the feedback signal paths in the testbench, retaining the access devices and DC loads.
+
+94
+00:09:11,583 --> 00:09:16,875
+Sweep one inverter input from ground to the supply and record its output at each step.
+
+95
+00:09:17,167 --> 00:09:22,667
+Repeat on the other side. With mismatch in particular, do not reuse the first transfer curve.
+
+96
+00:09:22,958 --> 00:09:29,292
+Use left-node voltage on the horizontal axis and right-node voltage on the vertical. Swap one curve's axes.
+
+97
+00:09:29,583 --> 00:09:35,333
+The curves form two butterfly wings. Their intersections are equilibria after restoring feedback.
+
+98
+00:09:35,625 --> 00:09:41,458
+In normal bistable operation, the outer intersections store zero and one. The middle one is unstable.
+
+99
+00:09:42,250 --> 00:09:46,958
+The space between the curves gives a disturbance metric called static noise margin, or SNM.
+
+100
+00:09:47,250 --> 00:09:52,708
+Use equal voltage scales on both axes and fit a square into each lobe.
+
+101
+00:09:53,000 --> 00:09:58,208
+Keep the sides parallel to the axes and find the largest square that fits entirely inside each lobe.
+
+102
+00:09:58,500 --> 00:10:04,167
+If the two side lengths are 180 and 140 millivolts, report the smaller value of 140 millivolts.
+
+103
+00:10:04,458 --> 00:10:10,250
+That result describes hold stability with the wordline off. Change the bias and repeat for read stability.
+
+104
+00:10:10,542 --> 00:10:16,750
+A common static read test clamps both bitlines high with the wordline on, stressing the low node continuously.
+
+105
+00:10:17,042 --> 00:10:22,750
+The weaker lobe may shrink considerably under read bias. Report hold and read conditions separately.
+
+106
+00:10:23,042 --> 00:10:29,250
+Real bitlines discharge and wordline pulses end. This static value alone does not give a read error rate.
+
+107
+00:10:30,042 --> 00:10:35,042
+If the left node initially holds one, how low must its bitline go to write a zero?
+
+108
+00:10:35,333 --> 00:10:41,667
+Restore feedback and enable the wordline. Keep the right bitline high and sweep the left down from supply.
+
+109
+00:10:41,958 --> 00:10:47,625
+Follow the original state step by step. When the left node jumps low, record the left bitline voltage.
+
+110
+00:10:47,917 --> 00:10:52,958
+With this definition, a higher trip voltage means a smaller bitline drop is needed to write.
+
+111
+00:10:53,250 --> 00:10:58,167
+Reporting the supply minus the trip voltage reverses which direction is better.
+
+112
+00:10:58,458 --> 00:11:04,542
+Alternatively, under read bias, sweep the low storage node upward with a voltage source and record injected current.
+
+113
+00:11:04,833 --> 00:11:10,958
+The curve often resembles an N. Zero crossings locate equilibria, while peak current characterizes current tolerance.
+
+114
+00:11:11,250 --> 00:11:16,625
+These metrics differ in test terminal and unit. Always specify the definition when quoting write margin.
+
+115
+00:11:17,417 --> 00:11:23,542
+Both illustrative traces dip below half supply, yet only one ends up storing zero.
+
+116
+00:11:23,833 --> 00:11:29,917
+To reproduce the test, write and verify the opposite state first, then apply the target data and write pulse.
+
+117
+00:11:30,208 --> 00:11:36,250
+Model driver resistance and finite wordline edges, then record actual waveforms at the cell.
+
+118
+00:11:36,542 --> 00:11:41,792
+Fix data setup and bitline drive duration first. Vary only the active wordline pulse width.
+
+119
+00:11:42,083 --> 00:11:48,250
+After releasing drive and closing the wordline, allow recovery time and check that the nodes are complementary.
+
+120
+00:11:48,542 --> 00:11:54,125
+Then read once more. Require correct output and an intact internal state after the read.
+
+121
+00:11:54,417 --> 00:12:00,792
+A short pulse may let the node rebound partway through. The first midpoint crossing can be misleading.
+
+122
+00:12:01,083 --> 00:12:06,833
+Critical pulse width depends on these stimuli. Slower bitlines can change the result.
+
+123
+00:12:07,625 --> 00:12:14,083
+During long idle periods, lowering the array supply can reduce leakage power while retaining data.
+
+124
+00:12:14,375 --> 00:12:20,458
+Write a known pattern, disable access and ramp the supply down to the candidate voltage at a defined rate.
+
+125
+00:12:20,750 --> 00:12:25,917
+Hold for a specified duration. Average the supply current after charging transients settle.
+
+126
+00:12:26,208 --> 00:12:32,375
+For one rail, standby power is retention voltage times average leakage current. Account for every rail if there are several.
+
+127
+00:12:32,667 --> 00:12:37,958
+Restore power as specified, let the periphery and internal nodes settle, then read back every address.
+
+128
+00:12:38,250 --> 00:12:44,125
+Step the candidate voltage down and repeat with complementary patterns to locate the retention boundary.
+
+129
+00:12:44,417 --> 00:12:50,333
+This boundary addresses retention only. Active operation also requires successful reads, writes and timing.
+
+130
+00:12:50,625 --> 00:12:56,875
+Include wake-up time and transition energy. A short idle interval can make voltage reduction cost more energy.
+
+131
+00:12:57,667 --> 00:13:04,083
+For this exercise, assume a coarse sweep has confirmed monotonic success with increasing pulse width.
+
+132
+00:13:04,375 --> 00:13:10,667
+Restore the same initial state and device sample each time. A 60-picosecond pulse fails and a 100-picosecond pulse passes.
+
+133
+00:13:10,958 --> 00:13:16,792
+Test the midpoint, 80 picoseconds. A correct readback moves the passing bound down to 80.
+
+134
+00:13:17,083 --> 00:13:23,125
+A 70-picosecond test fails, so the threshold is higher. The next test at 75 passes.
+
+135
+00:13:23,417 --> 00:13:28,750
+The critical width is greater than 70 picoseconds and no more than 75 picoseconds.
+
+136
+00:13:29,042 --> 00:13:35,042
+Use the passing bound as a conservative requirement for this sample, then decide whether to refine it.
+
+137
+00:13:35,333 --> 00:13:41,125
+If a longer pulse fails again, inspect drive release and wordline overlap before continuing bisection.
+
+138
+00:13:41,417 --> 00:13:47,958
+These numbers illustrate the search. Design validation must cover both write directions, supply, temperature and mismatch.
+
+139
+00:13:51,750 --> 00:13:57,250
+If a low-voltage six-transistor cell suffers excessive read disturb, what else can we change?
+
+140
+00:13:57,542 --> 00:14:03,417
+One option keeps six devices for storage and writing, then adds two dedicated read devices.
+
+141
+00:14:03,708 --> 00:14:10,167
+They connect the read bitline to ground in series. The read wordline drives the top gate and the left node the bottom gate.
+
+142
+00:14:10,458 --> 00:14:16,000
+Precharge the single-ended read bitline, keep the write wordline off and raise only the read wordline.
+
+143
+00:14:16,292 --> 00:14:22,000
+With this wiring, a stored one turns on both devices and discharges the line. A stored zero keeps the bottom device off.
+
+144
+00:14:22,292 --> 00:14:28,292
+The storage node drives a gate. The read bitline no longer pulls it up directly through an enabled access device.
+
+145
+00:14:28,583 --> 00:14:34,167
+Read current and writeability can now be tuned separately, at the cost of extra devices, wiring and controls.
+
+146
+00:14:34,458 --> 00:14:40,833
+When comparing eight- or ten-device designs, trace the connections. The transistor count alone says nothing about polarity.
+
+147
+00:14:41,625 --> 00:14:46,667
+Separate ports reduce internal disturb, but the read bitline still presents a challenge.
+
+148
+00:14:46,958 --> 00:14:52,875
+The faster trace shows an active discharge. A decision made too early sees too little voltage drop.
+
+149
+00:14:53,167 --> 00:14:58,958
+The other trace should stay high, yet the disabled read devices in the rest of the column still leak.
+
+150
+00:14:59,250 --> 00:15:04,167
+These small currents add up and gradually discharge a bitline intended to stay high.
+
+151
+00:15:04,458 --> 00:15:10,625
+At a fixed sensing reference, the active trace must be below the reference and the held trace above it.
+
+152
+00:15:10,917 --> 00:15:16,125
+Wait too long and the held trace may also cross the reference, producing the opposite read error.
+
+153
+00:15:16,417 --> 00:15:22,083
+Vary the contents of unselected cells in the same column. Stored data changes read-device bias.
+
+154
+00:15:22,375 --> 00:15:27,792
+Shorter bitlines reduce the number of leaking branches, but require more local sensing circuitry.
+
+155
+00:15:28,583 --> 00:15:34,083
+Return to four words per row. To update just one word, the entire write wordline rises.
+
+156
+00:15:34,375 --> 00:15:40,333
+Access devices turn on in 128 cells, but only 32 target bits receive new data from write drivers.
+
+157
+00:15:40,625 --> 00:15:45,958
+The remaining 96 bits are row-selected but column-unselected. This is a typical half-select condition.
+
+158
+00:15:46,250 --> 00:15:52,125
+If unselected bitlines were precharged high, they can lift low storage nodes just as in a six-transistor read.
+
+159
+00:15:52,417 --> 00:15:58,625
+Even with an isolated eight-transistor read port, the original write path can cause this disturbance during a write.
+
+160
+00:15:58,917 --> 00:16:04,250
+With a byte mask writing only eight bits, 120 bits on the same write wordline must retain their contents.
+
+161
+00:16:04,542 --> 00:16:10,042
+Segmenting the write wordline limits access, at the cost of local decode logic and a need to suppress glitches.
+
+162
+00:16:10,333 --> 00:16:16,375
+Stress one address with repeated writes, then read the other words in that row to check for cumulative disturb.
+
+163
+00:16:17,167 --> 00:16:22,875
+Separate read and write paths in an eight-transistor cell do not automatically create two full read-write ports.
+
+164
+00:16:23,167 --> 00:16:29,250
+One read-only plus one write-only port accepts different request pairs from two independent read-write ports.
+
+165
+00:16:29,542 --> 00:16:35,583
+Even when a cell supports concurrency, check decoders, bitlines and periphery for shared-resource conflicts.
+
+166
+00:16:35,875 --> 00:16:42,083
+Same-address read and write are easy to overlook. Should the reader receive the old or the new data?
+
+167
+00:16:42,375 --> 00:16:48,792
+For new data, detect matching addresses and forward the write. Partial writes also require merging unchanged bytes.
+
+168
+00:16:49,083 --> 00:16:55,500
+If the macro leaves the result unspecified, arbitrate upstream. Simulator statement order cannot define the hardware.
+
+169
+00:16:55,792 --> 00:17:01,583
+For simultaneous writes to one address, distinguish overlapping masks and explicitly forbid unsupported combinations.
+
+170
+00:17:01,875 --> 00:17:07,458
+Asynchronous ports have no shared cycle boundary. Check conflicts by the time separation between access edges.
+
+171
+00:17:08,250 --> 00:17:14,000
+If read disturb dominates at low supply, try a reduced high level on a six-transistor cell's read wordline.
+
+172
+00:17:14,292 --> 00:17:21,083
+Weaker access reduces low-node rise but slows bitline discharge. Recheck the sensing instant.
+
+173
+00:17:21,375 --> 00:17:27,583
+A brief write-wordline boost can strengthen access, but also affects half-selected cells in the row.
+
+174
+00:17:27,875 --> 00:17:33,667
+Another option briefly drives the low bitline below ground to increase access-transistor overdrive.
+
+175
+00:17:33,958 --> 00:17:40,542
+A local supply dip weakens the pull-up during writing. Check retention in neighboring cells on the same rail.
+
+176
+00:17:40,833 --> 00:17:46,875
+For each assist, sweep amplitude, width and relative timing to find an acceptable range.
+
+177
+00:17:47,167 --> 00:17:53,417
+Check peak terminal voltages, stress duration and repetition against process reliability rules.
+
+178
+00:17:53,708 --> 00:17:59,542
+Include area, energy and recovery time of the assist circuitry itself for a fair comparison.
+
+179
+00:18:00,333 --> 00:18:06,500
+Use illustrative time units for a sensing-window exercise. Measure from read-wordline activation.
+
+180
+00:18:06,792 --> 00:18:13,375
+Across the candidate locations, assume the slowest active discharge crosses the reference at time 30.
+
+181
+00:18:13,667 --> 00:18:19,333
+Among bitlines meant to stay high, the earliest leakage-driven reference crossing is at time 60.
+
+182
+00:18:19,625 --> 00:18:25,542
+Sense after 30 but before 60. Now reserve five units of timing budget on each side.
+
+183
+00:18:25,833 --> 00:18:31,250
+The lower bound moves to 35 and the upper bound to 55. The remaining window spans 20 units.
+
+184
+00:18:31,542 --> 00:18:36,708
+Sensing at the midpoint of 45 leaves ten units of additional margin on either side.
+
+185
+00:18:37,000 --> 00:18:42,250
+If the external deadline requires a decision before 42, tighten the upper bound further.
+
+186
+00:18:42,542 --> 00:18:48,875
+We can apply the same common-window reasoning to array control and near- versus far-end timing.
+
+187
+00:18:52,667 --> 00:18:57,792
+If just one bit of a read is wrong, which cell in the array would you inspect?
+
+188
+00:18:58,083 --> 00:19:02,708
+We will use the open-source memory compiler OpenRAM, pinned to version 1.2.50.
+
+189
+00:19:03,000 --> 00:19:08,417
+Our example has one bank, one shared read/write port, and initially no spare rows or columns.
+
+190
+00:19:08,708 --> 00:19:14,125
+In the single-bank top level, find the input registers, control logic and bank instance.
+
+191
+00:19:14,417 --> 00:19:20,417
+Inside the bank, trace the row address port and column decoder to find the active row and selected columns.
+
+192
+00:19:20,708 --> 00:19:25,667
+Next, follow the bitlines into the data port to find the sense amplifier for that output bit.
+
+193
+00:19:25,958 --> 00:19:31,708
+Record the instance and pin names at each level. They will help you locate the waveforms later.
+
+194
+00:19:32,500 --> 00:19:38,250
+There are 256 words of 32 bits each, for a total of 1,024 bytes.
+
+195
+00:19:38,542 --> 00:19:44,000
+The words_per_row parameter sets the number of logical words on each physical wordline.
+
+196
+00:19:44,292 --> 00:19:50,083
+With one word per row, the core has 256 rows and 32 columns, one per output bit.
+
+197
+00:19:50,375 --> 00:19:55,917
+Two words per row halve the row count and double the columns. Each column pair shares one read/write path.
+
+198
+00:19:56,208 --> 00:20:02,333
+Four words per row give 64 rows and 128 columns. This will be our main organization.
+
+199
+00:20:02,625 --> 00:20:08,750
+At a fixed cell pitch, fewer rows usually shorten bitlines, while more columns lengthen wordlines.
+
+200
+00:20:09,042 --> 00:20:14,542
+The compiler can estimate a nearly square core from cell dimensions. Also compare periphery and delay.
+
+201
+00:20:15,333 --> 00:20:20,958
+Split the eight-bit word address. The upper six bits select the row, and the lower two select a column within each group.
+
+202
+00:20:21,250 --> 00:20:26,625
+Addresses zero through three share a wordline. Address four moves to the next row.
+
+203
+00:20:26,917 --> 00:20:32,500
+Group logical columns in fours. All four columns in the first group serve the least significant data bit.
+
+204
+00:20:32,792 --> 00:20:38,542
+If the low bits encode two, every group selects way two, the third column counting from zero.
+
+205
+00:20:38,833 --> 00:20:44,458
+All 32 groups select in parallel, connecting 32 bitline pairs for one complete word.
+
+206
+00:20:44,750 --> 00:20:50,417
+There are 32 sense amplifiers and 32 write drivers. Changing words per row leaves the word width unchanged.
+
+207
+00:20:50,708 --> 00:20:56,708
+Going from one to four words per row raises the data precharger count to 128 while keeping the sense amp count fixed.
+
+208
+00:20:57,500 --> 00:21:03,500
+Return to the failing bit. Suppose the word address is 173 and the report flags data bit 19.
+
+209
+00:21:03,792 --> 00:21:09,083
+All indices start at zero. Dividing the address by four gives a quotient of 43 and a remainder of one.
+
+210
+00:21:09,375 --> 00:21:14,583
+The quotient is the row index. The remainder is the selected way in every four-to-one switch.
+
+211
+00:21:14,875 --> 00:21:20,250
+Nineteen times four gives the group's starting column, 76. Add one to obtain data column 77.
+
+212
+00:21:20,542 --> 00:21:26,375
+In reverse, dividing column 77 by four recovers the bit index and the two low address bits.
+
+213
+00:21:26,667 --> 00:21:32,833
+Run the accompanying source probe and filter the four-way address map by address and data bit.
+
+214
+00:21:33,125 --> 00:21:39,292
+The script calls the original mapping methods. The table gives data-core indices that still need physical coordinate mapping.
+
+215
+00:21:40,083 --> 00:21:46,000
+With identical logical organization, a different technology configuration can select another array class.
+
+216
+00:21:46,292 --> 00:21:52,042
+The factory gives explicit user overrides priority, followed by technology overrides and then the default implementation.
+
+217
+00:21:52,333 --> 00:21:57,917
+The SKY130 technology entry point selects the Cypress cell configuration by default.
+
+218
+00:21:58,208 --> 00:22:02,500
+This branch requires an even total column count after replica columns are included.
+
+219
+00:22:02,792 --> 00:22:08,708
+Our 128 data columns plus one replica column make an odd number, which fails this check.
+
+220
+00:22:09,000 --> 00:22:14,833
+Adding one spare column satisfies this parity check. Other rules and interface changes still need review.
+
+221
+00:22:15,125 --> 00:22:21,042
+The tiny example explicitly selects a different cell configuration. Keep that distinction when reproducing results.
+
+222
+00:22:21,833 --> 00:22:27,500
+Predict how the four-way example's interface changes if we add one spare row and one spare column.
+
+223
+00:22:27,792 --> 00:22:34,000
+Start with the rows. Moving from 64 to 65 makes the original six row address bits insufficient.
+
+224
+00:22:34,292 --> 00:22:39,833
+The row address grows to seven bits. The two way-select bits remain, giving nine address bits in total.
+
+225
+00:22:40,125 --> 00:22:46,167
+With the spare column, this version's behavioral model has 33 data bits and a separate spare write enable.
+
+226
+00:22:46,458 --> 00:22:52,208
+Nine bits encode 512 values, but the physical array has not doubled its normal storage capacity.
+
+227
+00:22:52,500 --> 00:22:58,375
+The system must define legal addresses, where fault addresses are stored, and how accesses are redirected to spares.
+
+228
+00:22:58,667 --> 00:23:04,708
+Compare the port declarations in both behavioral models to catch these interface differences before integration.
+
+229
+00:23:08,500 --> 00:23:13,792
+A six-input gate on every row would load the address lines with many repeated input capacitances.
+
+230
+00:23:14,083 --> 00:23:19,333
+In the generic hierarchical decoder, the six address bits are split into three groups of two.
+
+231
+00:23:19,625 --> 00:23:25,167
+Each group produces four lines, one active after settling. The three groups give 12 predecode lines.
+
+232
+00:23:25,458 --> 00:23:30,583
+Each row ANDs one line from each group, giving four times four times four possible selections.
+
+233
+00:23:30,875 --> 00:23:36,375
+The final gates reuse the predecode results at the cost of extra routing and predecode loading.
+
+234
+00:23:36,667 --> 00:23:42,167
+Even after a row is selected, its driver waits for wordline enable before turning on the row's access transistors.
+
+235
+00:23:42,458 --> 00:23:48,875
+Test accesses where many address bits change together. Check whether decoding has settled when the wordline turns on.
+
+236
+00:23:49,667 --> 00:23:55,417
+Suppose a write of zero leaves one bitline near ground and the other near supply. The next cycle must read one.
+
+237
+00:23:55,708 --> 00:24:01,500
+With that residual voltage, the new cell must first cancel the old signal before developing the opposite differential.
+
+238
+00:24:01,792 --> 00:24:07,083
+The generic precharge cell uses three PMOS switches. Two pull the bitlines up to the supply.
+
+239
+00:24:07,375 --> 00:24:13,500
+A third switch bridges the bitlines so that charge sharing reduces the initial difference faster.
+
+240
+00:24:13,792 --> 00:24:19,667
+The two illustrative traces converge. Their difference may be near zero while their average is still too low.
+
+241
+00:24:19,958 --> 00:24:26,167
+Measure both the common-mode voltage, the average of the two lines, and the residual differential at the end of precharge.
+
+242
+00:24:26,458 --> 00:24:32,125
+Verify the switches turn off before the read. Otherwise the pull-ups fight the cell's discharge current.
+
+243
+00:24:32,917 --> 00:24:39,208
+Each raw bitline pair uses two pass transistors controlled by one column-select signal in this four-way mux.
+
+244
+00:24:39,500 --> 00:24:45,042
+Only one of the four select lines should be active during the access. Otherwise different columns can share charge.
+
+245
+00:24:45,333 --> 00:24:51,750
+For a first read estimate, treat the cell discharge current as constant and use charge conservation.
+
+246
+00:24:52,042 --> 00:24:57,625
+Assume 100 femtofarads of effective capacitance, a 50-millivolt target swing, and 10 microamps of discharge current.
+
+247
+00:24:57,917 --> 00:25:03,083
+Capacitance times swing gives five femtocoulombs. Dividing by current gives a rough estimate of half a nanosecond.
+
+248
+00:25:03,375 --> 00:25:09,542
+Switch resistance and sense-input capacitance mean the raw bitline and mux output do not move in lockstep.
+
+249
+00:25:09,833 --> 00:25:15,833
+This example gives only the scale. To set sense timing, inspect the actual differential after the mux.
+
+250
+00:25:16,625 --> 00:25:22,500
+For a latch-type sense amp example, inspect the FreePDK45 sense amplifier netlist from a separate technology library.
+
+251
+00:25:22,792 --> 00:25:28,750
+With enable low, two input switches conduct, internal nodes track the bitlines and the tail path is off.
+
+252
+00:25:29,042 --> 00:25:35,167
+As enable rises, the inputs disconnect, the tail turns on, and the cross-coupled sides start to regenerate.
+
+253
+00:25:35,458 --> 00:25:40,792
+The slightly lower side helps keep the opposite node higher, which in turn pulls the lower side down further.
+
+254
+00:25:41,083 --> 00:25:46,917
+Device mismatch acts like a signed input bias. This is the input-referred offset.
+
+255
+00:25:47,208 --> 00:25:53,000
+For a 30-millivolt input and 20 millivolts of opposing offset, only 10 millivolts remain before noise.
+
+256
+00:25:53,292 --> 00:25:59,583
+A tiny net differential may resolve too slowly. Check both decision polarity and resolution time for each input polarity.
+
+257
+00:26:00,375 --> 00:26:05,917
+At the shared mux nodes, the sense amplifier inputs and write driver outputs connect to the same pair of wires.
+
+258
+00:26:06,208 --> 00:26:12,167
+During a read, the write driver outputs should be high impedance to preserve the small signal developed by the cell.
+
+259
+00:26:12,458 --> 00:26:18,500
+During a write, disable sense regeneration and drive complementary levels back through the mux to the selected bitlines.
+
+260
+00:26:18,792 --> 00:26:24,417
+In the same library example, a zero input drives BL low and BR high.
+
+261
+00:26:24,708 --> 00:26:30,375
+The path to the cell includes the column switch and long wiring. The local low level may rise under load.
+
+262
+00:26:30,667 --> 00:26:36,417
+If only the driver is widened while the mux stays narrow, its series resistance may limit the improvement.
+
+263
+00:26:36,708 --> 00:26:43,333
+Probe both sides of the switch and the storage nodes, then release the driver, close the wordline and read back.
+
+264
+00:26:44,125 --> 00:26:49,625
+With a 32-bit data bus and eight-bit write granularity, each byte has one active-high write mask bit.
+
+265
+00:26:49,917 --> 00:26:54,875
+Each of the four mask bits is ANDed with the global write enable to control eight write drivers.
+
+266
+00:26:55,167 --> 00:27:00,708
+Start with an all-zero word. Write all ones with a mask of zero, one, zero, one from most to least significant.
+
+267
+00:27:01,000 --> 00:27:06,583
+The low mask bit is set, so bits zero through seven become ones. The next eight bits stay zero.
+
+268
+00:27:06,875 --> 00:27:12,208
+Likewise, bits 16 through 23 become ones, while the highest eight bits must stay zero.
+
+269
+00:27:12,500 --> 00:27:18,750
+The masked bytes still share the wordline. Even with their write drivers off, their access transistors may be on.
+
+270
+00:27:19,042 --> 00:27:25,417
+Swap the old and new data and repeat. Read the other words on that physical row to check for half-select disturb.
+
+271
+00:27:29,208 --> 00:27:35,375
+This sketch follows the relative positions in the single-port bank. Measure actual dimensions in the generated layout.
+
+272
+00:27:35,667 --> 00:27:41,042
+Locate the main array first. Along its left edge are the row decoder and the wordline drivers.
+
+273
+00:27:41,333 --> 00:27:47,250
+Wordlines enter from the left. Bitlines run down to the data periphery, and the column decoder sits at bottom left.
+
+274
+00:27:47,542 --> 00:27:54,167
+From the array outward, the order is precharge, column mux, sense amps, write drivers and optional mask logic.
+
+275
+00:27:54,458 --> 00:28:00,333
+Read signals travel down to the sense amplifiers. Writes go back up to the array through the same column mux.
+
+276
+00:28:00,625 --> 00:28:06,542
+At the next level, the controller sits to the bank's left. Data and mask registers line the lower routing channel.
+
+277
+00:28:06,833 --> 00:28:13,542
+The top level estimates channel space, then adjusts register placement based on trial routing to leave room for wires.
+
+278
+00:28:14,333 --> 00:28:20,583
+Why might precharge pins drift farther out of alignment to the right if we simply multiply column index by cell width?
+
+279
+00:28:20,875 --> 00:28:26,625
+Inspect the repeating technology-specific tile. Adjacent sites can use different cell variants and orientations.
+
+280
+00:28:26,917 --> 00:28:33,125
+Start with a two-by-two tile. Check continuity of power rails, well boundaries and both bitlines across each seam.
+
+281
+00:28:33,417 --> 00:28:39,375
+The technology can insert wordline straps between cells and add edge caps and corner cells around the array.
+
+282
+00:28:39,667 --> 00:28:45,500
+Each omitted internal structure adds another horizontal error to every site on its right.
+
+283
+00:28:45,792 --> 00:28:52,000
+The generator queries actual column offsets. Prechargers align to each column and sense amps use one site per four columns.
+
+284
+00:28:52,292 --> 00:28:58,333
+Trace each pin to its actual net as well. Mirroring can swap its apparent left and right positions.
+
+285
+00:28:59,125 --> 00:29:05,042
+Follow a wordline to the right. Split a uniform metal wire into many short sections, each with resistance and capacitance.
+
+286
+00:29:05,333 --> 00:29:11,042
+The first resistor near the driver carries the charging current for the entire downstream line and sees the largest load.
+
+287
+00:29:11,333 --> 00:29:17,208
+A resistor near the end sees little downstream capacitance. Lumping all the wire capacitance at the end misses this.
+
+288
+00:29:17,500 --> 00:29:22,583
+In the Elmore approximation, multiply each segment resistance by its downstream capacitance and sum the products.
+
+289
+00:29:22,875 --> 00:29:28,417
+For a uniform wire, the intrinsic wire term approaches half the product of its total resistance and total capacitance.
+
+290
+00:29:28,708 --> 00:29:34,000
+Doubling the length at fixed cross section doubles both resistance and capacitance, quadrupling this term.
+
+291
+00:29:34,292 --> 00:29:40,500
+An access also includes driver resistance, cell gate loading and decoding delay. The fourfold factor does not apply to the whole macro.
+
+292
+00:29:41,292 --> 00:29:47,042
+If the far-right wordline rises too slowly, consider local wordline segments as well as a stronger driver.
+
+293
+00:29:47,333 --> 00:29:53,333
+In a generic example, 128 columns split into groups of 32 give four local arrays.
+
+294
+00:29:53,625 --> 00:29:59,833
+A global wordline spans those arrays and feeds buffers. Each buffer drives the cells in its own segment.
+
+295
+00:30:00,125 --> 00:30:05,958
+Each local driver sees a lighter load and can sharpen the edge, at the cost of another gate delay and more area.
+
+296
+00:30:06,250 --> 00:30:12,250
+In this version, enabling local arrays changes the upstream driver polarity to compensate for local inversion.
+
+297
+00:30:12,542 --> 00:30:19,000
+Trace the global wire all the way to the access gate. Identify which local edge actually selects the cell.
+
+298
+00:30:19,292 --> 00:30:25,500
+Compare turn-on and turn-off times in the first and last segments to see whether segmentation improves pulse-width variation.
+
+299
+00:30:26,292 --> 00:30:32,417
+Return to the unsegmented bank. The lower-left cell is near both the row driver and the data periphery.
+
+300
+00:30:32,708 --> 00:30:38,208
+At bottom right the bitline return is still short but the wordline path is long, highlighting horizontal distribution.
+
+301
+00:30:38,500 --> 00:30:44,500
+The upper left reverses the paths. Comparing two rows in one column also keeps the same sense amplifier.
+
+302
+00:30:44,792 --> 00:30:51,125
+The upper right has two long paths and deserves attention. The worst case may still be inside the array or at a seam.
+
+303
+00:30:51,417 --> 00:30:57,250
+For example, many simultaneous writes can cause supply droop and ground bounce, both reducing the local supply span.
+
+304
+00:30:57,542 --> 00:31:03,000
+Neighbor transitions also couple into the victim wire. The two sides of a differential pair may see unequal disturbances.
+
+305
+00:31:03,292 --> 00:31:09,708
+Repeat the same address with different neighboring data patterns. Save local supplies and signals together to isolate the cause.
+
+306
+00:31:10,500 --> 00:31:16,875
+Try this diagnosis. The schematic reads correctly and both physical checks pass, yet the post-layout read fails.
+
+307
+00:31:17,167 --> 00:31:23,000
+Design rule checking tests geometric constraints such as the minimum spacing between metal wires.
+
+308
+00:31:23,292 --> 00:31:29,250
+Layout versus schematic checks devices and connectivity. Even when both tests pass, interconnect delay can be substantial.
+
+309
+00:31:29,542 --> 00:31:35,833
+Inspect the extracted netlist. Check that wordlines and bitlines have resistive segments, and verify coupling settings.
+
+310
+00:31:36,125 --> 00:31:43,250
+Hold stimuli and device models fixed. Compare capacitance-only and full RC cases to see when the failure appears.
+
+311
+00:31:43,542 --> 00:31:50,042
+If only the resistive case fails, align to the external clock and compare wordline arrival and sense-input differential stage by stage.
+
+312
+00:31:50,333 --> 00:31:56,667
+Finally check local sense-enable timing. Slower data or an earlier control edge can produce the same read error.
+
+313
+00:32:00,458 --> 00:32:07,000
+Focus on the default single read/write port. Assume steady back-to-back accesses with the macro selected on every cycle.
+
+314
+00:32:07,292 --> 00:32:12,667
+The read and write enables are overlaid for comparison. They belong to two different accesses.
+
+315
+00:32:12,958 --> 00:32:19,750
+At the rising edge, input registers capture address, write data and masks. Control registers capture chip select and write control.
+
+316
+00:32:20,042 --> 00:32:26,542
+External chip select and write control are active low. The controller also forms active-high select and write conditions.
+
+317
+00:32:26,833 --> 00:32:32,875
+AND the internal select with the buffered clock to get the selected high phase, labeled C.
+
+318
+00:32:33,167 --> 00:32:38,708
+AND the internal select with the inverted clock to get the selected low phase, labeled B.
+
+319
+00:32:39,000 --> 00:32:45,375
+The high phase allows precharge and decoding. The low phase launches wordline enable. Actual edges include gate delays.
+
+320
+00:32:46,167 --> 00:32:52,250
+The controller needs a timing reference for the cell and bitline path. That is the role of the replica bitline.
+
+321
+00:32:52,542 --> 00:32:57,917
+The generic single-port array places the replica column on the left and a dedicated replica wordline along the bottom.
+
+322
+00:32:58,208 --> 00:33:04,500
+The dedicated driver receives wordline enable directly. Its path differs because it bypasses normal row-address decoding.
+
+323
+00:33:04,792 --> 00:33:11,292
+Normal wordlines also enter the replica column. Trace replica-cell connections and selection to determine discharge contributions.
+
+324
+00:33:11,583 --> 00:33:17,417
+When the replica bitline charges high, the odd number of inverters eventually drives the feedback low.
+
+325
+00:33:17,708 --> 00:33:23,833
+Conversely, replica discharge makes the feedback rise after a delay. We call that delayed feedback R.
+
+326
+00:33:24,125 --> 00:33:30,292
+It tracks some shared variation. Local mismatch, routing and sense offset on real columns still need separate checks.
+
+327
+00:33:31,083 --> 00:33:36,958
+Rewind to just before the rising edge. The previous access has discharged the replica bitline, leaving feedback high.
+
+328
+00:33:37,250 --> 00:33:43,917
+As the rising edge propagates, the low phase ends. Wordline enable drops and any active read sense amps begin turning off.
+
+329
+00:33:44,208 --> 00:33:50,458
+The selected high phase is now active and the old feedback remains high, so the NAND output goes low.
+
+330
+00:33:50,750 --> 00:33:56,417
+Precharge is active low, so the data bitlines and replica bitline begin returning toward the supply voltage.
+
+331
+00:33:56,708 --> 00:34:02,875
+The rising replica bitline propagates through the inverting delay chain. Feedback falls to zero and the NAND output returns high.
+
+332
+00:34:03,167 --> 00:34:09,667
+Precharge can therefore end before the clock falls. Its actual pulse width depends on the feedback path.
+
+333
+00:34:09,958 --> 00:34:16,333
+Measure recovery on the slowest real bitlines. A charged replica does not establish that every data pair has equalized.
+
+334
+00:34:17,125 --> 00:34:23,667
+At the falling edge, the low phase begins. Feedback has reset and wordline enable propagates through its buffer.
+
+335
+00:34:23,958 --> 00:34:29,917
+For a read, the selected wordline lets the cell develop a differential. The replica wordline also starts discharge.
+
+336
+00:34:30,208 --> 00:34:36,958
+Read mode permits sensing, but both the selected low phase and feedback must be high to assert sense enable.
+
+337
+00:34:37,250 --> 00:34:43,792
+The rising feedback launches sense enable, which must then propagate along the distribution wires to each amplifier.
+
+338
+00:34:44,083 --> 00:34:50,500
+For a write, the write command, selected low phase and inverted feedback are ANDed to enable the write drivers.
+
+339
+00:34:50,792 --> 00:34:57,250
+The same rising feedback edge takes its complement low. Write drivers begin turning off while the wordline remains active.
+
+340
+00:34:57,542 --> 00:35:03,333
+Here wordline enable follows the selected low phase. The wordline closes only after the next rising edge propagates.
+
+341
+00:35:04,125 --> 00:35:10,667
+The source offers a delay-based controller. Selecting it removes replica bitlines from the bank.
+
+342
+00:35:10,958 --> 00:35:17,292
+A gated clock drives a chain of inverters. Signals taken from different stages are called taps.
+
+343
+00:35:17,583 --> 00:35:24,042
+The five numbers are this version's default tap indices. Each stage delay still depends on loading and operating conditions.
+
+344
+00:35:24,333 --> 00:35:31,000
+Logic gates combine the tap signals to generate pulses for precharge, wordlines and read/write control.
+
+345
+00:35:31,292 --> 00:35:37,417
+For example, chip select and an internal pulse now control wordline enable, so the previous timing diagram no longer applies directly.
+
+346
+00:35:37,708 --> 00:35:43,958
+The tap-sizing function is marked incomplete. The active module creation path uses configured values directly.
+
+347
+00:35:44,250 --> 00:35:51,500
+After changing the organization or technology, remeasure both edges, precharge recovery and the write window before comparing controllers.
+
+348
+00:35:52,292 --> 00:35:58,875
+Return to default replica control. Keep the period fixed, shorten only the high phase, and predict what could fail.
+
+349
+00:35:59,167 --> 00:36:04,708
+Suppose the next low phase has begun while high feedback from the previous cycle has yet to reset.
+
+350
+00:36:05,000 --> 00:36:11,333
+On a read, the command, low phase and stale feedback coincide, so the sense amp may turn on too early.
+
+351
+00:36:11,625 --> 00:36:17,958
+On a write, inverted feedback remains low. The write pulse can start late or disappear entirely.
+
+352
+00:36:18,250 --> 00:36:24,333
+Lengthening the low phase to give data more time can therefore still cause a failure.
+
+353
+00:36:24,625 --> 00:36:31,167
+Sweep duty cycle while recording feedback and its complement, local precharge, wordlines and read/write enables.
+
+354
+00:36:31,458 --> 00:36:38,292
+Also test the first access after power-up and after a long idle interval. Recheck the initial feedback state in both cases.
+
+355
+00:36:42,083 --> 00:36:47,125
+Back to our opening failure. Why might the same read command fail in the upper right?
+
+356
+00:36:47,417 --> 00:36:52,833
+Trace three paths separately, from control to wordline, cell to sense amp, and enable to sense amp.
+
+357
+00:36:53,125 --> 00:36:58,583
+Wordlines enter from the left and bitlines meet the periphery below. This defines near and far.
+
+358
+00:36:58,875 --> 00:37:03,875
+We overlay two separate accesses, lower left and upper right. The single port selects one row at a time.
+
+359
+00:37:04,167 --> 00:37:10,500
+These corners use different amplifiers. Two rows in one column share a local sense enable.
+
+360
+00:37:10,792 --> 00:37:16,500
+We use dimensionless teaching units and hold the common control fixed to isolate distribution effects.
+
+361
+00:37:16,792 --> 00:37:21,625
+In a real design, let the replica path vary with process, address and operating conditions too.
+
+362
+00:37:22,417 --> 00:37:27,958
+Set the rising clock edge to zero. The clock falls at 100 and the controller issues wordline enable at 112.
+
+363
+00:37:28,250 --> 00:37:33,500
+After gating, driving and interconnect, the near cell sees an active wordline at 118.
+
+364
+00:37:33,792 --> 00:37:39,500
+The far cell turns on at 130. The two delays from the common control are 6 and 18.
+
+365
+00:37:39,792 --> 00:37:45,000
+Probing only the controller pin would hide all 12 units of skew.
+
+366
+00:37:45,292 --> 00:37:51,333
+Below, sense enable leaves the controller at 171 and reaches the near amplifier at 175.
+
+367
+00:37:51,625 --> 00:37:57,208
+It reaches the far amplifier at 181. Can that later enable fully offset the wordline delay?
+
+368
+00:37:57,500 --> 00:38:02,458
+One measurement is still missing. When is the data ready at the amplifier input?
+
+369
+00:38:03,250 --> 00:38:08,917
+For a zero with the left bitline falling, define the signed differential as right minus left.
+
+370
+00:38:09,208 --> 00:38:15,417
+Reverse the subtraction for a one. Absolute value would let a large wrong-way signal pass.
+
+371
+00:38:15,708 --> 00:38:21,417
+Sample after the column mux to include switch resistance, parasitic capacitance and charge sharing.
+
+372
+00:38:21,708 --> 00:38:27,042
+The required differential is normalized to one. The vertical scale is relative, not volts.
+
+373
+00:38:27,333 --> 00:38:32,833
+To find a real threshold, sweep offset and noise at the intended common mode, input slew and resolve time.
+
+374
+00:38:33,125 --> 00:38:38,625
+Here the near signal reaches threshold at 145 and the far signal at 161, a gap of 16.
+
+375
+00:38:38,917 --> 00:38:44,792
+With coupling spikes, check that the signal stays valid during sensing. A first crossing can mislead.
+
+376
+00:38:45,583 --> 00:38:51,125
+Subtract local data readiness from local sense enable to find the gross gap.
+
+377
+00:38:51,417 --> 00:38:57,042
+Near gives 175 minus 145, or 30. Far gives only 20.
+
+378
+00:38:57,333 --> 00:39:03,583
+For illustration, allow four units of setup time and two more for uncertainty.
+
+379
+00:39:03,875 --> 00:39:09,833
+After deducting six, the enable could move earlier by 24 units near and 14 far.
+
+380
+00:39:10,125 --> 00:39:16,125
+Why a ten-unit difference? Data is 16 later, while enable is only 6 later.
+
+381
+00:39:16,417 --> 00:39:21,625
+Six units cancel in the subtraction. The remaining ten come directly out of the read margin.
+
+382
+00:39:21,917 --> 00:39:27,917
+If the threshold already covers an offset, avoid deducting the same effect again as uncertainty.
+
+383
+00:39:28,708 --> 00:39:34,417
+Enabling later can build a larger input signal, but leaves less time to drive the output load.
+
+384
+00:39:34,708 --> 00:39:40,375
+With an output deadline of 198, the near output is valid at 185 and the far output at 193.
+
+385
+00:39:40,667 --> 00:39:46,750
+Near has 13 units of late slack and far has only 5. The earlier 14 is not a budget for delaying enable.
+
+386
+00:39:47,042 --> 00:39:52,625
+Far needs 12 units from enable to valid output. For this exercise we hold that interval fixed.
+
+387
+00:39:52,917 --> 00:39:57,750
+The latest allowed enable is 198 minus 12. The earliest is 161 plus 6.
+
+388
+00:39:58,042 --> 00:40:02,750
+Only the interval from 167 through 186 satisfies both bounds.
+
+389
+00:40:03,042 --> 00:40:08,333
+Real regeneration depends on the initial differential. Measure output timing again after moving enable.
+
+390
+00:40:09,125 --> 00:40:15,458
+Pause here. If only far data arrives 15 units later, which constraint fails first?
+
+391
+00:40:15,750 --> 00:40:21,417
+Data is now ready at 176. Add six and the earliest safe enable moves to 182.
+
+392
+00:40:21,708 --> 00:40:26,958
+Enable is still at 181. Early margin is minus one, so the budget is violated.
+
+393
+00:40:27,250 --> 00:40:32,917
+That flags a risk. Use transient simulation and mismatch samples to determine actual outcomes.
+
+394
+00:40:33,208 --> 00:40:38,750
+If local enable alone could move three units later to 184, early margin would recover to two.
+
+395
+00:40:39,042 --> 00:40:44,875
+With the same 12-unit output path, data would arrive at 196, leaving two on the late side too.
+
+396
+00:40:45,167 --> 00:40:50,833
+Changing the shared delay chain also affects write drive and precharge. Let us examine writes next.
+
+397
+00:40:54,625 --> 00:41:00,500
+Keep the same illustrative time scale. To write zero over a one, pull the left bitline low.
+
+398
+00:41:00,792 --> 00:41:06,250
+Capture the inputs at the specified edge. Drive selected bytes and protect the rest.
+
+399
+00:41:06,542 --> 00:41:11,833
+The controller asserts write enable from 108 to 172, giving a width of 64.
+
+400
+00:41:12,125 --> 00:41:17,833
+At the near driver, enable spans 112 to 176. Both edges moved by four.
+
+401
+00:41:18,125 --> 00:41:23,375
+The far driver is on from 118 to 182. The two local widths happen to match here.
+
+402
+00:41:23,667 --> 00:41:29,708
+Equal widths are an assumption. Different rise and fall delays in gates and wiring can shrink a pulse.
+
+403
+00:41:30,000 --> 00:41:34,875
+Even with identical driver widths, the cells can get different amounts of useful write time.
+
+404
+00:41:35,667 --> 00:41:40,958
+When the driver turns on, the remote bitline still has to settle through its resistance and capacitance.
+
+405
+00:41:41,250 --> 00:41:47,417
+Write support is the interval when polarity, voltage levels and drive at the cell permit the write.
+
+406
+00:41:47,708 --> 00:41:53,542
+A band marks when this condition holds. The bitline voltages themselves vary continuously.
+
+407
+00:41:53,833 --> 00:41:59,875
+Near support lasts from 116 to 177. Far support lasts from 126 to 183.
+
+408
+00:42:00,167 --> 00:42:06,542
+Both bands extend one unit past local enable because stored charge is assumed to sustain the condition briefly.
+
+409
+00:42:06,833 --> 00:42:12,292
+The actual duration depends on leakage, cell contention, mux state and neighboring transitions.
+
+410
+00:42:12,583 --> 00:42:18,625
+Determine it from waveforms. A bitline that still reads low may lack adequate write strength.
+
+411
+00:42:19,417 --> 00:42:24,625
+Writing also requires the access devices to conduct. Overlay local wordline and write support.
+
+412
+00:42:24,917 --> 00:42:30,083
+Use the later start, the first time both conditions hold.
+
+413
+00:42:30,375 --> 00:42:36,500
+Use the earlier end. As soon as either condition disappears the guaranteed interval ends.
+
+414
+00:42:36,792 --> 00:42:42,167
+The near wordline is high from 118 to 218. Its overlap with write support is 59.
+
+415
+00:42:42,458 --> 00:42:48,208
+Far wordline is active from 130 to 230. The useful interval therefore runs from 130 to 183.
+
+416
+00:42:48,500 --> 00:42:54,083
+That is 53. Using the controller width of 64 would overestimate the far window by 11.
+
+417
+00:42:54,375 --> 00:43:00,833
+If the end precedes the start there is no overlap. Glitches can split the window into non-additive pieces.
+
+418
+00:43:01,625 --> 00:43:07,333
+How much time does the cell need? Shorten the pulse under the same voltage, slew and initial state.
+
+419
+00:43:07,625 --> 00:43:13,250
+Bracket a passing and a failing pulse. Bisect only after checking local monotonicity.
+
+420
+00:43:13,542 --> 00:43:19,292
+Use the conservative passing side. Assume a requirement of 40 near and 43 far.
+
+421
+00:43:19,583 --> 00:43:24,417
+Near has 59 minus 40, or 19 left. Far has 53 minus 43, leaving just 10.
+
+422
+00:43:24,708 --> 00:43:30,292
+Delay only the far wordline start by 11, keeping the write support end at 183.
+
+423
+00:43:30,583 --> 00:43:35,792
+The new width is 183 minus 141, or 42. That is one unit short.
+
+424
+00:43:36,083 --> 00:43:41,625
+This failure points to the edge to sweep next. True success still requires inspecting the stored state.
+
+425
+00:43:42,417 --> 00:43:48,417
+Far driver enable falls at 182, but the wordline stays on until 230. That leaves 48 units.
+
+426
+00:43:48,708 --> 00:43:54,750
+Starting at the support end of 183 gives 47. The intervals use different reference events.
+
+427
+00:43:55,042 --> 00:44:00,083
+During this tail the access devices still conduct, and the cell can start driving the bitlines back.
+
+428
+00:44:00,375 --> 00:44:05,875
+If the internal nodes have just crossed, noise or bitline rebound may push them back.
+
+429
+00:44:06,167 --> 00:44:12,125
+Simulate through driver release, wordline turnoff and the next precharge, then reread the address.
+
+430
+00:44:12,417 --> 00:44:17,708
+Check unwritten bits on the same row too. They can experience an extended read-like disturb.
+
+431
+00:44:18,000 --> 00:44:23,750
+Test both write polarities to expose mismatch and left-to-right routing asymmetry.
+
+432
+00:44:24,542 --> 00:44:30,417
+Join two cycles. The latest wordline turns off at 230 and the earliest next precharge begins at 235.
+
+433
+00:44:30,708 --> 00:44:37,000
+The gap is five. Advancing precharge by six produces one unit of overlap in this conservative envelope.
+
+434
+00:44:37,292 --> 00:44:43,417
+The extremes may come from different columns. Flag the risk, then check paired events on the same bitline.
+
+435
+00:44:43,708 --> 00:44:50,250
+Check the other side too. Precharge ends by 76 and the earliest wordline opens at 118, a gap of 42.
+
+436
+00:44:50,542 --> 00:44:56,208
+The write gate recovers at 65 and access starts at 104, leaving a recovery gap of 39.
+
+437
+00:44:56,500 --> 00:45:02,333
+Even with all three gaps positive, measure bitline common mode and residual differential to verify recharge.
+
+438
+00:45:02,625 --> 00:45:08,958
+Next we simulate a six-transistor netlist and see how bitline loading changes read speed.
+
+439
+00:45:12,750 --> 00:45:18,917
+We now switch to circuit simulation with physical units. The waveforms come from a cell testbench we ran.
+
+440
+00:45:19,208 --> 00:45:25,792
+We use the repository's nominal FreePDK45 models at one volt and 27 degrees Celsius.
+
+441
+00:45:26,083 --> 00:45:31,750
+We instantiate the original six-transistor cell. Put equal capacitors on both bitlines, starting at 50 femtofarads.
+
+442
+00:45:32,042 --> 00:45:38,167
+Controlled switches with 80 ohms on-resistance model precharge and write drive. There is no mux or sense amplifier.
+
+443
+00:45:38,458 --> 00:45:45,292
+Initialize the left node to zero and the right to one. Raise the wordline first to see which bitline falls.
+
+444
+00:45:45,583 --> 00:45:51,333
+Next drive the left bitline high and the right low to write one. Precharge again and read back in the third phase.
+
+445
+00:45:51,625 --> 00:45:57,958
+Compare the three decks with the waveform tables sample by sample. The experiment excludes full-macro layout parasitics.
+
+446
+00:45:58,750 --> 00:46:04,375
+Zoom into the first pulse. The wordline rises from 800 to 840 picoseconds.
+
+447
+00:46:04,667 --> 00:46:10,250
+Take the half-supply crossing as the reference. Timing starts at 820 picoseconds.
+
+448
+00:46:10,542 --> 00:46:16,500
+The right bitline stays near one volt. The left discharges through access and pull-down devices, building a positive difference.
+
+449
+00:46:16,792 --> 00:46:22,750
+The low storage node rises to about 140 millivolts during this read and then returns low.
+
+450
+00:46:23,042 --> 00:46:28,333
+Use a convenient comparison target. How long does it take the bitlines to differ by 100 millivolts?
+
+451
+00:46:28,625 --> 00:46:34,208
+On a one-picosecond grid, the first sample above target occurs after 65 picoseconds at 50 femtofarads.
+
+452
+00:46:34,500 --> 00:46:40,292
+We chose that threshold. Set a real sense amplifier specification using offset and regeneration requirements.
+
+453
+00:46:41,083 --> 00:46:47,333
+Keep models, waveforms and supply fixed. Set each bitline to 25, 50 and 100 femtofarads.
+
+454
+00:46:47,625 --> 00:46:53,333
+The smallest load takes 36 picoseconds, the middle 65 and the largest 122.
+
+455
+00:46:53,625 --> 00:47:00,208
+Charge equals capacitance times voltage. A similar current takes longer to move more charge.
+
+456
+00:47:00,500 --> 00:47:06,667
+Time does not double exactly. We changed only the added load. Device capacitances and varying currents also matter.
+
+457
+00:47:06,958 --> 00:47:14,333
+At a common sample time of 920 picoseconds, the differences are about 316, 161 and 81 millivolts.
+
+458
+00:47:14,625 --> 00:47:21,500
+At that instant the first two exceed our threshold. The third reaches it later.
+
+459
+00:47:21,792 --> 00:47:28,667
+This shows how fixed enable can meet different data paths. It does not prove an actual amplifier would misread.
+
+460
+00:47:29,458 --> 00:47:34,958
+Return to 50 femtofarads. In phase two, pull the right bitline low before wordline assertion to prepare a write of one.
+
+461
+00:47:35,250 --> 00:47:41,500
+When the wordline conducts, the right node falls and the left rises. Feedback drives them toward opposite rails.
+
+462
+00:47:41,792 --> 00:47:47,917
+Write drive releases first. The wordline turns off later. The nodes do not flip back during this interval.
+
+463
+00:47:48,208 --> 00:47:54,625
+At 3.6 nanoseconds the left node is near one volt. A simulation ending at the crossing would miss that evidence.
+
+464
+00:47:54,917 --> 00:48:00,708
+On reread the right bitline falls instead. At 4.22 nanoseconds left minus right is about 161 millivolts.
+
+465
+00:48:01,000 --> 00:48:06,625
+At five nanoseconds the left node remains high. This stimulus passes the write and short retention checks.
+
+466
+00:48:06,917 --> 00:48:13,042
+Run separate tests for the reverse write, long retention, low supply and mismatch. One trial cannot cover them.
+
+467
+00:48:13,833 --> 00:48:19,583
+For an array, maintain reference data for every address. Update only enabled bits on writes.
+
+468
+00:48:19,875 --> 00:48:25,917
+Compare reads at the valid time. Track uninitialized bits separately instead of treating unknowns as zero.
+
+469
+00:48:26,208 --> 00:48:32,417
+Fill zeros, ones, checkerboard and inverse checkerboard to expose neighbor-dependent behavior.
+
+470
+00:48:32,708 --> 00:48:39,208
+Switch columns in one row to probe residual selection. Change rows in one column to check recovery and half-select disturb.
+
+471
+00:48:39,500 --> 00:48:45,208
+Alternate back-to-back reads and writes, then insert idle cycles to cover both sustained operation and restart.
+
+472
+00:48:45,500 --> 00:48:52,417
+On first failure, save recent operations, seed, address and local traces before cascading errors obscure the cause.
+
+473
+00:48:52,708 --> 00:48:59,375
+Use large behavioral regressions for protocol bugs. Verify critical analog windows on transistor and extracted netlists.
+
+474
+00:49:00,167 --> 00:49:05,500
+Suppose only a write-zero followed immediately by a read-one sometimes fails on the top rows.
+
+475
+00:49:05,792 --> 00:49:11,250
+Read identical data from bottom and top rows in the same column. Compare inputs to their shared amplifier.
+
+476
+00:49:11,542 --> 00:49:18,042
+If the signals differ, measure local wordline timing to separate a late launch from slow bitline development.
+
+477
+00:49:18,333 --> 00:49:23,500
+Stay on the same row but select a different amplifier. Inspect enable skew, mux devices and local supply.
+
+478
+00:49:23,792 --> 00:49:30,375
+Change the previous write to one or insert idle time. If failure disappears, prioritize recovery and residual charge.
+
+479
+00:49:30,667 --> 00:49:36,833
+Keep the failing control case at every step. Removing a symptom narrows the search but cannot prove a unique cause.
+
+480
+00:49:37,125 --> 00:49:42,250
+We now need to communicate verified external boundaries to digital tools. That calls for library characterization.
+
+481
+00:49:46,042 --> 00:49:52,250
+After layout the digital team wants to know whether the output will still arrive on time under a different load.
+
+482
+00:49:52,542 --> 00:49:58,458
+Parasitic extraction gives a netlist with resistance and capacitance. Geometry alone cannot answer that question.
+
+483
+00:49:58,750 --> 00:50:04,417
+Apply clock, addresses and data. Exercise reads and writes at the specified process, voltage and temperature.
+
+484
+00:50:04,708 --> 00:50:10,292
+Collect measured output delay, transition time, constraints and energy as functions of the input conditions.
+
+485
+00:50:10,583 --> 00:50:16,958
+A timing arc relates an event on a reference pin to another pin and specifies when the relationship applies.
+
+486
+00:50:17,250 --> 00:50:23,333
+Digital tools interpolate the external behavior. Dedicated reports still cover internal disturb and retention.
+
+487
+00:50:23,625 --> 00:50:30,167
+The pinned compiler defaults to analytical estimates. Even in simulation mode, verify the actual netlist.
+
+488
+00:50:30,958 --> 00:50:37,083
+First define the edge. In this example inputs are captured on the rising edge and readout relates to the falling edge.
+
+489
+00:50:37,375 --> 00:50:43,458
+Suppose delay uses the two 50 percent crossings and output transition time uses the 20 to 80 percent interval.
+
+490
+00:50:43,750 --> 00:50:48,583
+For falling transitions measure from 80 to 20. Match the thresholds declared in the library.
+
+491
+00:50:48,875 --> 00:50:54,917
+Write a zero and a one to different addresses. Alternate reads to exercise both output directions.
+
+492
+00:50:55,208 --> 00:51:01,833
+For pulsed or precharged outputs, exclude unrelated crossings and run a separate glitch check.
+
+493
+00:51:02,125 --> 00:51:08,833
+A missing target transition is a failure. Save the waveform. A zero entry would suggest an impossibly fast path.
+
+494
+00:51:09,125 --> 00:51:15,208
+Tag each record with address, bit, initial data and reference edge so outliers can be traced.
+
+495
+00:51:16,000 --> 00:51:22,292
+For a clock-to-output read arc, put output load horizontally and clock transition time vertically.
+
+496
+00:51:22,583 --> 00:51:28,917
+Run the same operation at each grid point. The four illustrative delays are in picoseconds.
+
+497
+00:51:29,208 --> 00:51:35,167
+At the midpoint of both axes, bilinear interpolation is simply the mean of the four corners.
+
+498
+00:51:35,458 --> 00:51:41,000
+Average 80, 100, 90 and 130. The prediction is 100 picoseconds.
+
+499
+00:51:41,292 --> 00:51:48,000
+Suppose a separate midpoint run gives 108 picoseconds. The estimate is optimistic by 8, or about 7.4 percent.
+
+500
+00:51:48,292 --> 00:51:54,167
+With a three percent budget, refine this region, especially along the direction of higher curvature.
+
+501
+00:51:54,458 --> 00:51:59,708
+Once those points join the grid, choose fresh holdout conditions for the next check.
+
+502
+00:52:00,500 --> 00:52:06,125
+For address setup, hold the rising clock edge fixed and move the address transition toward it.
+
+503
+00:52:06,417 --> 00:52:11,833
+Use two addresses containing opposite data so the output reveals which address was captured.
+
+504
+00:52:12,125 --> 00:52:19,167
+Require correct data, acceptable delay degradation and no unintended writes. Find one pass and one fail.
+
+505
+00:52:19,458 --> 00:52:25,417
+Assuming local monotonicity, four bisections reduce a 120-picosecond span to 7.5 picoseconds.
+
+506
+00:52:25,708 --> 00:52:33,083
+Stop at an absolute tolerance and keep the passing side. For hold, move data after the edge and check the captured value.
+
+507
+00:52:33,375 --> 00:52:39,292
+Sweep clock and data transition times independently. Leave ample hold for setup tests and ample setup for hold tests.
+
+508
+00:52:39,583 --> 00:52:45,708
+Retest near both limits together. Cover data, address, chip select and mask pins.
+
+509
+00:52:46,500 --> 00:52:52,792
+Use current into the macro as positive. Sum voltage times current over all supply rails.
+
+510
+00:52:53,083 --> 00:52:58,917
+Integrate from before precharge to the next equivalent state to get the total energy drawn during the operation.
+
+511
+00:52:59,208 --> 00:53:04,333
+Integrating only while sensing misses the energy needed to recharge bitlines.
+
+512
+00:53:04,625 --> 00:53:10,208
+For example, one volt at an average half milliampere for two nanoseconds supplies one picojoule.
+
+513
+00:53:10,500 --> 00:53:16,417
+If the matched idle baseline is 0.2 picojoule, incremental energy under this definition is 0.8 picojoule.
+
+514
+00:53:16,708 --> 00:53:22,250
+Check whether the consumer accounts for output load energy separately to prevent double counting.
+
+515
+00:53:22,542 --> 00:53:29,708
+Separate read, write, toggling, mask and idle conditions. Multiply energy by events per second for average power.
+
+516
+00:53:30,500 --> 00:53:36,750
+In this pinned-code audit we pass distinct sentinels into the original methods and trace where the values go.
+
+517
+00:53:37,042 --> 00:53:45,208
+Sentinels reveal software behavior and have no circuit units. The simulation path probes one address and the top data bit.
+
+518
+00:53:45,500 --> 00:53:52,375
+Second, setup and hold results can be reused across corners in one library object, and the target is a standalone flip-flop.
+
+519
+00:53:52,667 --> 00:53:58,833
+Third, a delay routine copies falling results to rising results. Trace equal columns back to the raw output events.
+
+520
+00:53:59,125 --> 00:54:05,125
+Fourth, enabling extraction while retaining trimming can bring a regenerated schematic netlist into the stimulus.
+
+521
+00:54:05,417 --> 00:54:11,625
+Disable trimming for a full parasitic reference. Verify the path and content hash of each included file.
+
+522
+00:54:11,917 --> 00:54:18,375
+These observations apply to the pinned version. Rerun the probes after changing version or technology overrides.
+
+523
+00:54:19,167 --> 00:54:24,042
+Three choices each for process, voltage and temperature give 27 combinations.
+
+524
+00:54:24,333 --> 00:54:30,458
+In our audit the default picks nominal plus single-axis variations, giving only seven points.
+
+525
+00:54:30,750 --> 00:54:37,167
+List required combinations explicitly. Dispatch independent jobs to processes with separate directories and logs.
+
+526
+00:54:37,458 --> 00:54:44,417
+Reuse extraction for a fixed layout and RC condition. Change the cache key for model, stimulus, site or simulator changes.
+
+527
+00:54:44,708 --> 00:54:50,708
+In a reduced array, keep the probed cell, distributed load, critical coupling, replica column and control fanout.
+
+528
+00:54:51,000 --> 00:54:57,292
+Recheck boundary points on the full netlist. Compare delay, energy and margin separately, beyond leakage correction.
+
+529
+00:54:57,583 --> 00:55:04,583
+Read the library in the target tool. Cross-check a path and its units by hand, and look for extrapolation.
+
+530
+00:55:05,375 --> 00:55:11,958
+Assume seven corners, a three-by-three slew and load grid, two transition directions and four candidate sites.
+
+531
+00:55:12,250 --> 00:55:18,417
+One read per combination makes 504 runs, before any setup or hold search.
+
+532
+00:55:18,708 --> 00:55:24,500
+A five-by-five grid raises this to 1,400. Can nine initial points guide refinement?
+
+533
+00:55:24,792 --> 00:55:31,125
+Yes, provided you sample off-grid, retain the worst optimistic error, and check other addresses and polarities.
+
+534
+00:55:31,417 --> 00:55:36,792
+Sweep high and low clock widths separately. Half the minimum period misses duty-cycle distortion.
+
+535
+00:55:37,083 --> 00:55:42,000
+Record a functional failure if a point misreads. Never fill the hole from a nearby passing delay.
+
+536
+00:55:42,292 --> 00:55:48,583
+Next we move from one working path to the entire array and see how rare failures affect yield.
+
+537
+00:55:52,375 --> 00:55:57,208
+Why might just a few addresses fail to read in over eight thousand copies of one layout?
+
+538
+00:55:57,500 --> 00:56:03,083
+Start with three operating variables, collectively called PVT, for process, voltage and temperature.
+
+539
+00:56:03,375 --> 00:56:08,542
+A slow process corner helps us study access delay when drive strength falls across the die.
+
+540
+00:56:08,833 --> 00:56:13,458
+Two adjacent transistors on the same die can still have different threshold voltages.
+
+541
+00:56:13,750 --> 00:56:18,875
+Local mismatch can unbalance a cell and make one write direction harder than the other.
+
+542
+00:56:19,167 --> 00:56:24,708
+If many rows in one column fail together, inspect the sense amp and switches they share.
+
+543
+00:56:25,000 --> 00:56:30,125
+Keep failure coordinates and data polarity. A total count alone can hide these clues.
+
+544
+00:56:30,917 --> 00:56:35,500
+As supply falls, the first failure may simply be an output that misses the sampling edge.
+
+545
+00:56:35,792 --> 00:56:40,792
+Read again with a longer cycle. If the data is intact, investigate access speed first.
+
+546
+00:56:41,083 --> 00:56:46,458
+If restoring voltage after a read cannot recover the value, check for destructive read disturb.
+
+547
+00:56:46,750 --> 00:56:51,875
+Two more tests check readback after a low-voltage write and retention after an idle period.
+
+548
+00:56:52,167 --> 00:56:57,917
+For contiguous pass ranges, the highest minimum passing voltage sets the overall limit.
+
+549
+00:56:58,208 --> 00:57:03,250
+To compare limits, also report the cycle time, temperature, data background and target yield.
+
+550
+00:57:03,542 --> 00:57:08,958
+Long-term bias can shift device characteristics. Recheck end of life with aging models.
+
+551
+00:57:09,750 --> 00:57:14,958
+On the upper-right read path, the time gap between data and sense enable is critical.
+
+552
+00:57:15,250 --> 00:57:20,708
+If temperature adds ten time units to both paths, their separation stays the same.
+
+553
+00:57:21,000 --> 00:57:26,333
+If only the data arrives ten units later, read margin falls by ten units.
+
+554
+00:57:26,625 --> 00:57:31,375
+Both changes affect access speed, but they have very different effects on internal margin.
+
+555
+00:57:31,667 --> 00:57:37,333
+In each trial, use one global condition for both paths, then add local variation.
+
+556
+00:57:37,625 --> 00:57:42,583
+When switching addresses on this virtual die, keep the same offset for each shared sense amp.
+
+557
+00:57:42,875 --> 00:57:47,833
+Record margins at corners and structural boundaries, then find this die’s minimum over those sites.
+
+558
+00:57:48,625 --> 00:57:54,167
+To predict whether a macro passes a test suite, let each sample represent one macro.
+
+559
+00:57:54,458 --> 00:57:59,667
+Sample from the joint distribution in the process model and fix this macro’s device parameters.
+
+560
+00:57:59,958 --> 00:58:05,583
+With those parameters, test the specified sites, operations and backgrounds. Keep the worst result.
+
+561
+00:58:05,875 --> 00:58:11,208
+Reading one cell a hundred times tests cumulative disturb. It does not add a hundred sample dies.
+
+562
+00:58:11,500 --> 00:58:16,958
+Use a new seed for the next macro. Count how many macros fail at least once in the specified tests.
+
+563
+00:58:17,250 --> 00:58:22,417
+Flag and rerun unconverged cases. Dropping them could selectively remove low-margin samples.
+
+564
+00:58:22,708 --> 00:58:29,000
+If calibrated mismatch data is missing, report sensitivity and defer production yield predictions.
+
+565
+00:58:29,792 --> 00:58:35,458
+All ten thousand independent, identically distributed trials pass. Can we claim less than one failure per million?
+
+566
+00:58:35,750 --> 00:58:41,375
+Assume a fixed failure probability. Multiply the individual pass probabilities to get the chance all pass.
+
+567
+00:58:41,667 --> 00:58:47,083
+Set this product to five percent and solve for the one-sided 95 percent upper confidence bound.
+
+568
+00:58:47,375 --> 00:58:52,333
+With ten thousand trials and no failures, the bound is still about three hundred per million.
+
+569
+00:58:52,625 --> 00:58:58,042
+The bell curve is illustrative. The real tail can mix read disturb, write failure and other modes.
+
+570
+00:58:58,333 --> 00:59:03,833
+Importance sampling favors risky regions, then weights by the original density over the sampling density.
+
+571
+00:59:04,125 --> 00:59:10,083
+Look for missed failure regions and cross-check at conditions ordinary sampling can cover.
+
+572
+00:59:10,875 --> 00:59:16,583
+Suppose each data bit has a one-in-a-million chance of failing the production test.
+
+573
+00:59:16,875 --> 00:59:22,708
+Ignore periphery faults and repair. Assume independent bits and require all to pass.
+
+574
+00:59:23,000 --> 00:59:28,750
+Our example has 256 words of 32 bits each, giving 8,192 bits in total.
+
+575
+00:59:29,042 --> 00:59:34,500
+Raise the single-bit pass probability to this power. The array passes about 99.18 percent of the time.
+
+576
+00:59:34,792 --> 00:59:40,875
+At two to the twentieth bits, the same assumptions give a pass rate of only about 35 percent.
+
+577
+00:59:41,167 --> 00:59:46,542
+This is why large arrays are so sensitive to rare failures and may justify redundant repair.
+
+578
+00:59:46,833 --> 00:59:53,208
+With shared failures, evaluate joint yield at fixed global conditions, then average over those conditions.
+
+579
+00:59:57,000 --> 01:00:02,333
+If we only read a zero background at startup, a cell stuck at zero will look perfectly healthy.
+
+580
+01:00:02,625 --> 01:00:07,375
+To find stuck-at faults, write both zero and one, then compare each bit against its expected value.
+
+581
+01:00:07,667 --> 01:00:13,042
+If only the zero-to-one write fails, consider a unidirectional transition fault.
+
+582
+01:00:13,333 --> 01:00:18,208
+Address aliasing can also occur when two logical addresses decode to the same location.
+
+583
+01:00:18,500 --> 01:00:24,292
+Write different values to the two addresses, then read the first to reveal the effect of the second write.
+
+584
+01:00:24,583 --> 01:00:29,875
+Coupling faults are subtler. Toggling one cell may corrupt a different, previously stable cell.
+
+585
+01:00:30,167 --> 01:00:35,833
+Initialize the victim, apply the disturbing operation, then check whether the victim changed.
+
+586
+01:00:36,625 --> 01:00:41,500
+Use four one-bit addresses for six passes of March C-minus. First, write zero to addresses zero through three.
+
+587
+01:00:41,792 --> 01:00:47,333
+On the second pass, go upward. Read zero and write one at each address before advancing.
+
+588
+01:00:47,625 --> 01:00:52,583
+On the third pass, go upward again. Read one and write zero. The array should return to all zeros.
+
+589
+01:00:52,875 --> 01:00:57,750
+If address two cannot rise from zero to one, its first mismatch appears on the third pass.
+
+590
+01:00:58,042 --> 01:01:02,958
+Passes four and five go downward, repeating read-zero write-one, then read-one write-zero.
+
+591
+01:01:03,250 --> 01:01:09,458
+Reversing the order swaps which address is touched first, exposing direction-dependent coupling.
+
+592
+01:01:09,750 --> 01:01:15,333
+Finally read zero everywhere. Four addresses take forty operations, overwriting the original contents.
+
+593
+01:01:16,125 --> 01:01:22,375
+An MBIST controller can track the pass with a state machine and generate addresses with an up-down counter.
+
+594
+01:01:22,667 --> 01:01:28,167
+Quiesce normal traffic, take ownership of the port, then switch to the specified test clock.
+
+595
+01:01:28,458 --> 01:01:34,292
+Read data may arrive later. Delay the expected data, address and valid flag to match it.
+
+596
+01:01:34,583 --> 01:01:40,083
+Otherwise the comparator may attribute an earlier result to the next address, shifting the failure map.
+
+597
+01:01:40,375 --> 01:01:46,042
+With 32 bits per word, all-zero and all-one patterns can miss some coupling inside a word.
+
+598
+01:01:46,333 --> 01:01:51,833
+Add alternating bits, complementary backgrounds and masked writes. Evaluate coverage against the fault model.
+
+599
+01:01:52,125 --> 01:01:58,208
+Log the first failing address, bit, expected value and result. Repair may need a fuller fault map.
+
+600
+01:01:59,000 --> 01:02:04,542
+Consider three faults at row two column three, row two column seven, and row five column seven.
+
+601
+01:02:04,833 --> 01:02:10,000
+With just one spare row and one spare column, what goes wrong if we replace row five first?
+
+602
+01:02:10,292 --> 01:02:16,125
+Row two still has two bad columns. One spare column cannot cover both, rejecting a repairable die.
+
+603
+01:02:16,417 --> 01:02:22,083
+One valid allocation replaces row two and column seven, covering all three faults.
+
+604
+01:02:22,375 --> 01:02:27,833
+Built-in redundancy analysis finds such allocations, subject to spare locality and reachability.
+
+605
+01:02:28,125 --> 01:02:34,292
+After built-in self-repair loads the map, rerun the test to check the spares and redirection.
+
+606
+01:02:34,583 --> 01:02:40,208
+Our example exposes a spare write enable. Transparent repair also needs address mapping and control logic.
+
+607
+01:02:41,000 --> 01:02:47,083
+Put data at positions three, five, six and seven. Reserve positions one, two and four for parity.
+
+608
+01:02:47,375 --> 01:02:52,208
+Write the indices in binary. Every position with a one in the low bit joins parity group one.
+
+609
+01:02:52,500 --> 01:02:58,250
+Use the other two index bits for two more groups. Bit eight gives overall even parity. Assume at most two errors.
+
+610
+01:02:58,542 --> 01:03:04,458
+If bit five flips, checks one and four fail. The syndrome reads one-zero-one, high bit first.
+
+611
+01:03:04,750 --> 01:03:09,958
+Overall parity also fails, so the decoder can locate and flip back bit five to recover the data.
+
+612
+01:03:10,250 --> 01:03:15,625
+A zero syndrome with failed overall parity points to bit eight alone. The original data is intact.
+
+613
+01:03:15,917 --> 01:03:21,708
+A nonzero syndrome with good overall parity indicates two errors. Flipping another bit would add an error.
+
+614
+01:03:22,500 --> 01:03:27,792
+A single particle strike can upset two adjacent storage cells at once.
+
+615
+01:03:28,083 --> 01:03:34,125
+If both belong to one codeword, our code detects the error but cannot guarantee recovery.
+
+616
+01:03:34,417 --> 01:03:39,292
+What if adjacent physical columns alternate between bits of codewords A and B?
+
+617
+01:03:39,583 --> 01:03:45,458
+This adjacent double upset becomes two correctable single errors. That is the benefit of bit interleaving.
+
+618
+01:03:45,750 --> 01:03:51,292
+For wider upsets or repairs that change spacing, check the physical mapping again.
+
+619
+01:03:51,583 --> 01:03:56,917
+Correcting only the value sent to the processor may leave the original error in the array.
+
+620
+01:03:57,208 --> 01:04:03,542
+Background scrubbing writes corrected data back. Guard against overwriting a newer application write.
+
+621
+01:04:07,333 --> 01:04:13,083
+When a memory is delivered, digital verification first asks which clock edge samples the address.
+
+622
+01:04:13,375 --> 01:04:18,750
+The behavioral model answers that question and defines disabled outputs and masked-write behavior.
+
+623
+01:04:19,042 --> 01:04:24,417
+Circuit designers need transistor netlists and device models to observe internal node voltages.
+
+624
+01:04:24,708 --> 01:04:30,500
+Place and route needs a physical abstract with the outline, pin shapes and routing obstructions.
+
+625
+01:04:30,792 --> 01:04:36,667
+Top-level stream assembly uses full geometry in place of the abstract. Check layer numbers and units.
+
+626
+01:04:36,958 --> 01:04:43,375
+Timing tools use corner libraries for constraints, output delay, transition time and power models.
+
+627
+01:04:43,667 --> 01:04:48,875
+An accompanying datasheet should specify supported modes, forbidden combinations and operating limits.
+
+628
+01:04:49,667 --> 01:04:55,458
+Our example without spare columns divides a 32-bit word into four bytes, each with a write mask.
+
+629
+01:04:55,750 --> 01:05:01,167
+Write all ones first. Then drive all zeros with only mask bit zero asserted.
+
+630
+01:05:01,458 --> 01:05:07,458
+Assert both active-low control inputs at the rising edge. The model updates memory on the falling edge.
+
+631
+01:05:07,750 --> 01:05:12,583
+On readback, the low eight bits should be zero and the upper twenty-four bits should remain one.
+
+632
+01:05:12,875 --> 01:05:18,583
+If the high byte changed, check wrapper concatenation and bus indices before suspecting the array.
+
+633
+01:05:18,875 --> 01:05:24,583
+Expand each view into a pin list. Check for duplicates, missing bits, direction and supply definitions.
+
+634
+01:05:24,875 --> 01:05:30,583
+Our spare-enabled example even has extra address and data bits. Mixing these views breaks the contract.
+
+635
+01:05:31,375 --> 01:05:37,250
+Load the gate netlist, corner libraries, clock constraints and interconnect parasitics into the timing tool.
+
+636
+01:05:37,542 --> 01:05:43,208
+At the macro input, confirm that address and mask setup and hold checks reference the rising edge.
+
+637
+01:05:43,500 --> 01:05:49,750
+Readout starts at the falling edge here. Capture at the next rising edge gives the clock’s low interval.
+
+638
+01:05:50,042 --> 01:05:56,292
+Assume one nanosecond low, no clock skew and a maximum macro read delay of 0.55 nanoseconds.
+
+639
+01:05:56,583 --> 01:06:02,042
+Wires take another 0.18 nanoseconds. Receiver setup and clock uncertainty cost 0.12 nanoseconds.
+
+640
+01:06:02,333 --> 01:06:07,958
+That leaves only 0.15 nanoseconds. Shortening the low interval by 0.2 nanoseconds would violate setup.
+
+641
+01:06:08,250 --> 01:06:14,125
+For hold, use the proper edges and minimum-delay paths. Check both pulse widths and unconstrained paths too.
+
+642
+01:06:14,917 --> 01:06:20,917
+If all data pins face down and receiving registers sit above, wires may have to detour around the macro.
+
+643
+01:06:21,208 --> 01:06:26,958
+Try a legal flip or move. Compare bus detours, clock insertion delay and local congestion.
+
+644
+01:06:27,250 --> 01:06:33,208
+Leave routing channels between macros. Their width depends on available layers, pitch and signal count.
+
+645
+01:06:33,500 --> 01:06:39,708
+Zoom in near pins. Check for legal via access and obstructions that block the only entry.
+
+646
+01:06:40,000 --> 01:06:45,542
+Connect supply pins to the top-level grid and verify electrical connectivity and via current capacity.
+
+647
+01:06:45,833 --> 01:06:52,000
+Concurrent switching can deepen supply droop. Recheck critical paths at the resulting local voltages.
+
+648
+01:06:52,292 --> 01:06:58,042
+Finally check boundary spacing and netlist agreement on the merged layout to catch neighboring-block effects.
+
+649
+01:06:58,833 --> 01:07:05,417
+Freeze the generator configuration, source revision, process kit and extraction rules under one release ID.
+
+650
+01:07:05,708 --> 01:07:11,667
+Record file checksums, corners and dependencies in a manifest to catch accidental mixing of revisions.
+
+651
+01:07:11,958 --> 01:07:17,417
+Report inputs, results and exceptions for design-rule, layout-versus-schematic and extraction checks.
+
+652
+01:07:17,708 --> 01:07:23,708
+Report internal margins, timing model errors and statistical results separately, each with its scope.
+
+653
+01:07:24,000 --> 01:07:30,000
+Ask a second engineer to test a minimal integration in a clean environment with just the package and listed tools.
+
+654
+01:07:30,292 --> 01:07:36,625
+Explicitly exclude unverified corners from the supported range. A filename cannot establish qualification.
+
+655
+01:07:36,917 --> 01:07:43,458
+For updates, document interface changes, checks to rerun and rollback steps for adopters.
+
+656
+01:07:44,250 --> 01:07:50,333
+Suppose first silicon is available. Sweep voltage and frequency at a fixed temperature and data background.
+
+657
+01:07:50,625 --> 01:07:56,000
+Repeat each test and plot pass and fail regions on a voltage-frequency shmoo plot.
+
+658
+01:07:56,292 --> 01:08:02,500
+In this example, a fast low-voltage read fails, slower reads recover, and both speeds pass at higher voltage.
+
+659
+01:08:02,792 --> 01:08:08,667
+Does this prove early sensing? A lower frequency also changes precharge recovery and output sampling time.
+
+660
+01:08:08,958 --> 01:08:14,500
+Shift the external sampling edge alone, then vary duty cycle. Check whether failures cluster at distant sites.
+
+661
+01:08:14,792 --> 01:08:20,708
+Rerun simulations at measured voltages and loads. Compare failure boundaries before proposing model changes.
+
+662
+01:08:21,000 --> 01:08:26,375
+Reserve another batch for independent validation so the revised model generalizes beyond calibration dies.
+
+663
+01:08:30,167 --> 01:08:36,250
+Split memory into four independent single-port banks. Each bank accepts at most one request per cycle.
+
+664
+01:08:36,542 --> 01:08:41,667
+Number addresses by word. Divide by four, using the remainder as bank ID and the quotient as local address.
+
+665
+01:08:41,958 --> 01:08:48,458
+With a wide enough interface, words zero, one, two and three can be served by different banks in parallel.
+
+666
+01:08:48,750 --> 01:08:54,042
+For words zero, four, eight and twelve, every remainder is zero, so all four requests must queue.
+
+667
+01:08:54,333 --> 01:08:59,208
+A matrix with four words per row produces this conflict when read down a column.
+
+668
+01:08:59,500 --> 01:09:05,417
+Pad each row with one word. A stride of five now maps four successive rows to distinct banks.
+
+669
+01:09:05,708 --> 01:09:11,375
+This example uses 25 percent extra space. Check whether arbitration and the return bus can keep up.
+
+670
+01:09:12,167 --> 01:09:17,708
+Build a direct-mapped cache from a 1,024-byte data array with sixteen bytes per line.
+
+671
+01:09:18,000 --> 01:09:23,875
+Divide capacity by line size to get sixty-four lines. A cache line here means a logical data block.
+
+672
+01:09:24,167 --> 01:09:29,583
+Assume a 32-bit byte address. The low four bits locate a byte within the line.
+
+673
+01:09:29,875 --> 01:09:34,667
+The next six bits select one of 64 lines. The remaining 22 bits form the address tag.
+
+674
+01:09:34,958 --> 01:09:39,917
+A hit requires a valid line and a matching tag. Otherwise the cache must handle a miss.
+
+675
+01:09:40,208 --> 01:09:45,792
+Under a write-back policy, a modified victim line must also be written back to the next level.
+
+676
+01:09:46,083 --> 01:09:51,458
+Budget separately for tags, valid bits and dirty bits, and account for comparator delay.
+
+677
+01:09:52,250 --> 01:09:57,708
+Now feed eight parallel multiply-accumulate units. Each takes two eight-bit integers every cycle.
+
+678
+01:09:58,000 --> 01:10:03,833
+Without reusing weights or inputs, we need sixteen bytes of reads per cycle, ignoring result writes.
+
+679
+01:10:04,125 --> 01:10:10,417
+Four banks reading one 32-bit word each just meet that demand. A single conflict can leave compute units idle.
+
+680
+01:10:10,708 --> 01:10:15,542
+If all eight units share an input, read it once and broadcast it to every unit.
+
+681
+01:10:15,833 --> 01:10:21,958
+Eight weights and one input now use nine useful bytes, but the bus transfers whole words.
+
+682
+01:10:22,250 --> 01:10:27,958
+With packed, aligned weights and a separate input fetch, at least three words or twelve bytes are needed.
+
+683
+01:10:28,250 --> 01:10:33,750
+Next schedule result writes and check each cycle for read-write conflicts on the single ports.
+
+684
+01:10:34,542 --> 01:10:39,708
+Clock gating cuts idle switching, but powered cells still leak.
+
+685
+01:10:40,000 --> 01:10:45,625
+Low-voltage retention can preserve data and reduce leakage. Wake-up must wait for supply recovery.
+
+686
+01:10:45,917 --> 01:10:52,208
+Full power-off can lose data. Write back dirty cache lines first and reload data after wake-up.
+
+687
+01:10:52,500 --> 01:10:58,625
+Suppose entering and leaving sleep costs twenty extra nanojoules and sleep saves two milliwatts.
+
+688
+01:10:58,917 --> 01:11:04,500
+Divide energy by power saved. Steady sleep must exceed ten microseconds for a net saving.
+
+689
+01:11:04,792 --> 01:11:10,917
+Even when sleep saves energy, wake-up latency may miss the next request. Reserve recovery time.
+
+690
+01:11:11,208 --> 01:11:16,875
+Watch for inrush as power returns. Test precharge, decoding and data retention on the first access.
+
+691
+01:11:17,667 --> 01:11:23,250
+Run the repository’s source probe and open the address map for four-to-one column multiplexing.
+
+692
+01:11:23,542 --> 01:11:30,125
+Find data bit 31 at address 255. Verify core row 63 and column 127.
+
+693
+01:11:30,417 --> 01:11:36,208
+That is a logical position. Check mirroring, edge cells and spare lines to recover physical coordinates.
+
+694
+01:11:36,500 --> 01:11:42,375
+Choose a public process kit and compatible branch. Check column constraints, then generate netlists and layout.
+
+695
+01:11:42,667 --> 01:11:48,083
+Run layout rule checks and parasitic extraction. Use a netlist comparison tool to verify connectivity.
+
+696
+01:11:48,375 --> 01:11:54,542
+Apply identical stimuli before and after extraction. Measure wordlines, sense inputs and local enables.
+
+697
+01:11:54,833 --> 01:12:00,875
+You can verify the existing map now. The physical and circuit experiments still need to be run and documented.
+
+698
+01:12:01,667 --> 01:12:07,125
+Return to our opening question. Why might only distant cells fail under the same controller?
+
+699
+01:12:07,417 --> 01:12:13,375
+In the teaching diagram, far-end sensing has fourteen units of margin, but output has only five.
+
+700
+01:12:13,667 --> 01:12:19,125
+Suppose extra routing delays the far-end data by fifteen units. Net sensing margin falls to minus one.
+
+701
+01:12:19,417 --> 01:12:25,125
+A proposed six-unit delay to sense enable takes the internal margin from minus one to plus five.
+
+702
+01:12:25,417 --> 01:12:31,667
+With unchanged regeneration and output delay, data becomes valid at 199, missing the deadline by one unit.
+
+703
+01:12:31,958 --> 01:12:38,458
+Reject this change for now. Investigate bitline loading and column selection, then recheck control and output.
+
+704
+01:12:38,750 --> 01:12:44,667
+If the shared replica delay changes, recheck write-driver release, precharge recovery and the next access.
+
+705
+01:12:44,958 --> 01:12:51,458
+Close the review by tying each conclusion to a cell, a measurement window, operating conditions and test records.

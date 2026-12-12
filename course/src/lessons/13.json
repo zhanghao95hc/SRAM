@@ -1,0 +1,309 @@
+{
+  "title": "从工艺波动到整阵列良率",
+  "en": "From variation to array yield",
+  "sources": [
+    "study/layout_margin_lib.md §2",
+    "https://www2.eecs.berkeley.edu/Pubs/TechRpts/2008/Archive/EECS-2008-182.pdf",
+    "https://sites.utexas.edu/CRL/wp-content/uploads/sites/4417/2018/11/VLSI_SymP2-17_Aging_effects_8T_SRAM.pdf",
+    "https://globals.ieice.org/en_publications/elex/10.1587/elex.21.20240524/_f",
+    "https://pure.tue.nl/ws/files/3029899/638673.pdf",
+    "https://www.osti.gov/servlets/purl/920126"
+  ],
+  "scenes": [
+    {
+      "title": "为什么典型角通过还不够",
+      "kind": "table",
+      "focus": "read",
+      "formula": "同一片上，公共偏移与局部失配并存",
+      "steps": [
+        "固定工作条件",
+        "区分两类偏移",
+        "检查共享电路"
+      ],
+      "lines": [
+        [
+          "同样的版图复制八千多次，为什么往往只有几个地址读不出来？",
+          "Why might just a few addresses fail to read in over eight thousand copies of one layout?"
+        ],
+        [
+          "先限定工作条件，工艺、电源电压和温度，合起来称为三类工况变量。",
+          "Start with three operating variables, collectively called PVT, for process, voltage and temperature."
+        ],
+        [
+          "把工艺模型换到慢角，可以研究驱动整体变弱时，访问会慢多少。",
+          "A slow process corner helps us study access delay when drive strength falls across the die."
+        ],
+        [
+          "可在同一片上，两个相邻晶体管也可能有不同的阈值电压。",
+          "Two adjacent transistors on the same die can still have different threshold voltages."
+        ],
+        [
+          "这类局部失配会破坏存储单元的对称性，让两个写入方向难度不同。",
+          "Local mismatch can unbalance a cell and make one write direction harder than the other."
+        ],
+        [
+          "如果某一列的许多行同时出错，就该检查这列共用的感放和选择开关。",
+          "If many rows in one column fail together, inspect the sense amp and switches they share."
+        ],
+        [
+          "所以要同时保存失效坐标和数据极性，单看总数很容易错过线索。",
+          "Keep failure coordinates and data polarity. A total count alone can hide these clues."
+        ]
+      ],
+      "table": [
+        [
+          "变化来源",
+          "作用范围",
+          "检查对象"
+        ],
+        [
+          "全局工艺",
+          "整片趋势",
+          "门延迟"
+        ],
+        [
+          "局部失配",
+          "器件对",
+          "写入方向"
+        ],
+        [
+          "感放失调",
+          "共享列组",
+          "读出极性"
+        ],
+        [
+          "供电波动",
+          "同一电源网",
+          "活动模式"
+        ]
+      ]
+    },
+    {
+      "title": "最低工作电压由谁决定",
+      "kind": "flow",
+      "focus": "read",
+      "formula": "Vmin = max(Vhold, Vread, Vwrite, …)",
+      "steps": [
+        "按模式扫电压",
+        "定位首个失败",
+        "复核寿命末期"
+      ],
+      "lines": [
+        [
+          "逐步降低供电，先出现的故障可能只是输出赶不上采样沿。",
+          "As supply falls, the first failure may simply be an output that misses the sampling edge."
+        ],
+        [
+          "延长周期再读一次，如果数据仍然正确，优先排查访问速度。",
+          "Read again with a longer cycle. If the data is intact, investigate access speed first."
+        ],
+        [
+          "若读过一次之后，恢复正常电压也读不回原值，就要排查破坏性读扰。",
+          "If restoring voltage after a read cannot recover the value, check for destructive read disturb."
+        ],
+        [
+          "另外两组实验分别测低压写入后能否读回，以及静置后能否保持。",
+          "Two more tests check readback after a low-voltage write and retention after an idle period."
+        ],
+        [
+          "在通过区间连续的前提下，各项最低通过电压中，最高的一项限制整机。",
+          "For contiguous pass ranges, the highest minimum passing voltage sets the overall limit."
+        ],
+        [
+          "这个数还要附上周期、温度、数据背景和目标良率，才有可比性。",
+          "To compare limits, also report the cycle time, temperature, data background and target yield."
+        ],
+        [
+          "长期偏置会让器件特性漂移，因此还要用老化模型复核寿命末期。",
+          "Long-term bias can shift device characteristics. Recheck end of life with aging models."
+        ]
+      ]
+    },
+    {
+      "title": "在同一颗虚拟芯片上配对测量",
+      "kind": "floor",
+      "focus": "read",
+      "formula": "M = tSAE − tready − tguard",
+      "steps": [
+        "保留全局相关性",
+        "复用局部失配",
+        "按位置记录裕量"
+      ],
+      "lines": [
+        [
+          "回到右上角的远端读路径，数据和感放使能之间的时间差很关键。",
+          "On the upper-right read path, the time gap between data and sense enable is critical."
+        ],
+        [
+          "假设温度变化让两条路径都多走了十个时间单位，它们的间隔就没变。",
+          "If temperature adds ten time units to both paths, their separation stays the same."
+        ],
+        [
+          "如果只让数据晚十个单位，而使能保持不动，读裕量就少了十个单位。",
+          "If only the data arrives ten units later, read margin falls by ten units."
+        ],
+        [
+          "两次变化对访问速度都有影响，对内部裕量的影响却很不一样。",
+          "Both changes affect access speed, but they have very different effects on internal margin."
+        ],
+        [
+          "因此每次抽样要给控制和数据通路同一个全局工况，再加入局部变化。",
+          "In each trial, use one global condition for both paths, then add local variation."
+        ],
+        [
+          "在这颗虚拟芯片上切换地址时，同一只感放的失调也要保持一致。",
+          "When switching addresses on this virtual die, keep the same offset for each shared sense amp."
+        ],
+        [
+          "分别记录四角和结构边界的裕量，最后再求这一颗芯片的最小值。",
+          "Record margins at corners and structural boundaries, then find this die’s minimum over those sites."
+        ]
+      ]
+    },
+    {
+      "title": "怎样设计一轮蒙特卡洛实验",
+      "kind": "flow",
+      "focus": "read",
+      "formula": "p = 失败样本数 / 有效样本数（估计）",
+      "steps": [
+        "先定义试验单位",
+        "每次重抽一颗芯片",
+        "保留失败与未决样本"
+      ],
+      "lines": [
+        [
+          "假设目标是预测一颗宏能否通过指定测试，那一次抽样就代表一颗宏。",
+          "To predict whether a macro passes a test suite, let each sample represent one macro."
+        ],
+        [
+          "按工艺模型规定的联合分布取样，给这一颗宏固定一组器件参数。",
+          "Sample from the joint distribution in the process model and fix this macro’s device parameters."
+        ],
+        [
+          "在同一组参数下，跑完约定的位置、操作和数据背景，取最差结果。",
+          "With those parameters, test the specified sites, operations and backgrounds. Keep the worst result."
+        ],
+        [
+          "同一个单元连续读一百次，可以测累积干扰，却没有增加一百颗样片。",
+          "Reading one cell a hundred times tests cumulative disturb. It does not add a hundred sample dies."
+        ],
+        [
+          "换随机种子生成下一颗宏，统计指定测试下有多少颗至少失败一次。",
+          "Use a new seed for the next macro. Count how many macros fail at least once in the specified tests."
+        ],
+        [
+          "仿真不收敛要单独列出并复跑，直接删掉可能恰好删掉低裕量样本。",
+          "Flag and rerun unconverged cases. Dropping them could selectively remove low-margin samples."
+        ],
+        [
+          "若公开模型缺少校准的失配参数，先报告参数敏感性，暂缓预测量产良率。",
+          "If calibrated mismatch data is missing, report sensitivity and defer production yield predictions."
+        ]
+      ]
+    },
+    {
+      "title": "零次失败能证明多高的良率",
+      "kind": "gauss",
+      "focus": "read",
+      "formula": "p95 = 1 − 0.05^(1/n) ≈ 3/n",
+      "steps": [
+        "零失败也有上界",
+        "关注分布尾部",
+        "偏置抽样后加权"
+      ],
+      "lines": [
+        [
+          "假设一万次独立同分布的试验全部通过，能断言失效率低于百万分之一吗？",
+          "All ten thousand independent, identically distributed trials pass. Can we claim less than one failure per million?"
+        ],
+        [
+          "先设每次失败的概率相同，连续全通过的概率就是单次通过概率的连乘。",
+          "Assume a fixed failure probability. Multiply the individual pass probabilities to get the chance all pass."
+        ],
+        [
+          "把这个乘积设成百分之五，反解就得到百分之九十五的单侧置信上限。",
+          "Set this product to five percent and solve for the one-sided 95 percent upper confidence bound."
+        ],
+        [
+          "一万次零失败，上限仍接近百万分之三百，离要求还差得很远。",
+          "With ten thousand trials and no failures, the bound is still about three hundred per million."
+        ],
+        [
+          "图中的钟形曲线只是示意，真实尾部可能混有读扰和写失败等多种机制。",
+          "The bell curve is illustrative. The real tail can mix read disturb, write failure and other modes."
+        ],
+        [
+          "重要性抽样让更多试验落在危险区域，再按原分布与抽样分布之比加权。",
+          "Importance sampling favors risky regions, then weights by the original density over the sampling density."
+        ],
+        [
+          "还要检查有没有漏掉另一片失效区域，并用普通抽样能覆盖的条件交叉验证。",
+          "Look for missed failure regions and cross-check at conditions ordinary sampling can cover."
+        ]
+      ]
+    },
+    {
+      "title": "容量如何放大单比特风险",
+      "kind": "table",
+      "focus": "read",
+      "formula": "Y = (1 − p)^N ≈ exp(−Np)",
+      "steps": [
+        "每位风险相同",
+        "比较两种容量",
+        "限定独立假设"
+      ],
+      "lines": [
+        [
+          "做一道估算题，假设每个数据位在出厂测试中失效的概率都是百万分之一。",
+          "Suppose each data bit has a one-in-a-million chance of failing the production test."
+        ],
+        [
+          "暂时忽略外围故障和修复，所有位独立，并且要全部通过才算整块合格。",
+          "Ignore periphery faults and repair. Assume independent bits and require all to pass."
+        ],
+        [
+          "我们前面的二百五十六个字，每个字三十二位，合起来是八千一百九十二位。",
+          "Our example has 256 words of 32 bits each, giving 8,192 bits in total."
+        ],
+        [
+          "把单比特通过率连乘这么多次，整块通过率约为百分之九十九点一八。",
+          "Raise the single-bit pass probability to this power. The array passes about 99.18 percent of the time."
+        ],
+        [
+          "如果扩到二的二十次方位，其他假设不动，整块通过率就只剩约百分之三十五。",
+          "At two to the twentieth bits, the same assumptions give a pass rate of only about 35 percent."
+        ],
+        [
+          "这解释了为什么大容量设计特别在意小概率失效，也值得投入冗余修复。",
+          "This is why large arrays are so sensitive to rare failures and may justify redundant repair."
+        ],
+        [
+          "有共享失效时，要在同一全局条件下评估联合通过率，再对条件分布求平均。",
+          "With shared failures, evaluate joint yield at fixed global conditions, then average over those conditions."
+        ]
+      ],
+      "table": [
+        [
+          "教学假设",
+          "数据位数",
+          "全通过概率"
+        ],
+        [
+          "单比特",
+          "1",
+          "99.9999%"
+        ],
+        [
+          "1 KiB",
+          "8,192",
+          "99.18%"
+        ],
+        [
+          "128 KiB",
+          "1,048,576",
+          "35.04%"
+        ]
+      ]
+    }
+  ]
+}

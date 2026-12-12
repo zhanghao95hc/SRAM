@@ -1,0 +1,311 @@
+{
+  "title": "单元仿真和阵列验证",
+  "en": "From transistor simulation to array verification",
+  "sources": [
+    "course/src/lab.py",
+    "course/lab/cell_25f.sp",
+    "course/lab/cell_50f.csv",
+    "course/lab/cell_100f.json",
+    "OpenRAM/technology/freepdk45/sp_lib/cell_1rw.sp",
+    "OpenRAM/technology/freepdk45/models/tran_models/models_nom/NMOS_VTG.inc",
+    "OpenRAM/technology/freepdk45/models/tran_models/models_nom/PMOS_VTG.inc",
+    "ngspice https://ngspice.sourceforge.io/docs.html",
+    "study/layout_margin_lib.md"
+  ],
+  "scenes": [
+    {
+      "title": "实验一，搭一张能复跑的测试台",
+      "kind": "lab",
+      "formula": "FreePDK45    1.0 V    27 °C",
+      "steps": [
+        "引入六管网表",
+        "给每根位线加负载",
+        "先读零再写一并重读"
+      ],
+      "lines": [
+        [
+          "这一章切换到有物理单位的电路仿真。图上的时间来自实际运行的单元测试台。",
+          "We now switch to circuit simulation with physical units. The waveforms come from a cell testbench we ran."
+        ],
+        [
+          "采用仓库里四十五纳米教学工艺的标称晶体管模型，电源一伏，温度二十七摄氏度。",
+          "We use the repository's nominal FreePDK45 models at one volt and 27 degrees Celsius."
+        ],
+        [
+          "六管单元直接引用原网表，两边各接一只等大的位线电容，先看五十飞法。",
+          "We instantiate the original six-transistor cell. Put equal capacitors on both bitlines, starting at 50 femtofarads."
+        ],
+        [
+          "预充和写驱动用受控开关简化，导通电阻八十欧姆，这里没有接列复用和感放。",
+          "Controlled switches with 80 ohms on-resistance model precharge and write drive. There is no mux or sense amplifier."
+        ],
+        [
+          "初始设定左节点为零，右节点为一。第一段拉高字线，观察读零时哪个位线下降。",
+          "Initialize the left node to zero and the right to one. Raise the wordline first to see which bitline falls."
+        ],
+        [
+          "第二段把左位线拉高、右位线拉低，写入一。第三段重新预充后再读一次。",
+          "Next drive the left bitline high and the right low to write one. Precharge again and read back in the third phase."
+        ],
+        [
+          "文件夹里的三份网表和波形表可以逐点核对。这个实验没有用整颗宏的版图寄生。",
+          "Compare the three decks with the waveform tables sample by sample. The experiment excludes full-macro layout parasitics."
+        ]
+      ]
+    },
+    {
+      "title": "实验二，放大第一次读取",
+      "kind": "labread",
+      "formula": "t₀ = 820 ps     ΔV = BR − BL",
+      "steps": [
+        "从字线半高起算",
+        "观察零节点抬升",
+        "读出一百毫伏交点"
+      ],
+      "lines": [
+        [
+          "把第一次字线脉冲放大。它从八百皮秒开始上升，到八百四十皮秒升完。",
+          "Zoom into the first pulse. The wordline rises from 800 to 840 picoseconds."
+        ],
+        [
+          "我们把一半电源电压的交点当作起跑线，所以计时从八百二十皮秒开始。",
+          "Take the half-supply crossing as the reference. Timing starts at 820 picoseconds."
+        ],
+        [
+          "右位线还接近一伏，左位线通过访问管和下拉管放电，正向差分逐渐增大。",
+          "The right bitline stays near one volt. The left discharges through access and pull-down devices, building a positive difference."
+        ],
+        [
+          "同时看左存储节点，读零时最高升到约一百四十毫伏，然后又回到低电平。",
+          "The low storage node rises to about 140 millivolts during this read and then returns low."
+        ],
+        [
+          "我们规定一个便于比较的目标，先看两根位线相差一百毫伏要等多久。",
+          "Use a convenient comparison target. How long does it take the bitlines to differ by 100 millivolts?"
+        ],
+        [
+          "按一皮秒网格取第一个超过目标的点，五十飞法这一组等了六十五皮秒。",
+          "On a one-picosecond grid, the first sample above target occurs after 65 picoseconds at 50 femtofarads."
+        ],
+        [
+          "这个门限是实验者选的。真实感放还要按失调和再生要求确定输入规范。",
+          "We chose that threshold. Set a real sense amplifier specification using offset and regeneration requirements."
+        ]
+      ]
+    },
+    {
+      "title": "实验三，改变位线电容",
+      "kind": "labcap",
+      "formula": "25 / 50 / 100 fF  →  36 / 65 / 122 ps",
+      "steps": [
+        "只改外加电容",
+        "沿同一条门限读数",
+        "比较固定时刻的差分"
+      ],
+      "lines": [
+        [
+          "保持模型、波形和电源都不变，把每根位线的电容改成二十五、五十和一百飞法。",
+          "Keep models, waveforms and supply fixed. Set each bitline to 25, 50 and 100 femtofarads."
+        ],
+        [
+          "最小负载用三十六皮秒，中间一组用六十五，最大负载要一百二十二皮秒。",
+          "The smallest load takes 36 picoseconds, the middle 65 and the largest 122."
+        ],
+        [
+          "这和电荷等于电容乘电压的直觉相符。相近的电流要搬走更多电荷，就需要时间。",
+          "Charge equals capacitance times voltage. A similar current takes longer to move more charge."
+        ],
+        [
+          "时间没有严格翻倍，因为我们只改外加电容，器件自身电容和电流也会影响曲线。",
+          "Time does not double exactly. We changed only the added load. Device capacitances and varying currents also matter."
+        ],
+        [
+          "反过来，统一在九百二十皮秒观察，三组差分约为三百一十六、一百六十一和八十一毫伏。",
+          "At a common sample time of 920 picoseconds, the differences are about 316, 161 and 81 millivolts."
+        ],
+        [
+          "在这个时刻，前两组超过实验门限，第三组还没到。等到更晚，第三组也能越线。",
+          "At that instant the first two exceed our threshold. The third reaches it later."
+        ],
+        [
+          "这就是固定使能配上不同数据路径可能出现的差别，尚不能由此断言某颗感放一定判错。",
+          "This shows how fixed enable can meet different data paths. It does not prove an actual amplifier would misread."
+        ]
+      ]
+    },
+    {
+      "title": "实验四，写完以后再检查",
+      "kind": "labwrite",
+      "formula": "写 1  →  释放驱动  →  保持  →  重读",
+      "steps": [
+        "拉低右位线",
+        "观察交叉后能否保持",
+        "下一次读反向差分"
+      ],
+      "lines": [
+        [
+          "回到五十飞法，第二段在字线开启前先把右位线拉低，给写一创造条件。",
+          "Return to 50 femtofarads. In phase two, pull the right bitline low before wordline assertion to prepare a write of one."
+        ],
+        [
+          "字线接通后，右节点下降，左节点开始上升，交叉耦合把两边推向相反电平。",
+          "When the wordline conducts, the right node falls and the left rises. Feedback drives them toward opposite rails."
+        ],
+        [
+          "注意这里是写驱动先释放，字线稍后才关闭，两个节点在这期间没有翻回去。",
+          "Write drive releases first. The wordline turns off later. The nodes do not flip back during this interval."
+        ],
+        [
+          "三点六纳秒检查，左节点已经接近一伏。如果只看到交叉点就停，得不到这个证据。",
+          "At 3.6 nanoseconds the left node is near one volt. A simulation ending at the crossing would miss that evidence."
+        ],
+        [
+          "重读时下降的换成右位线。四点二二纳秒，左减右约为一百六十一毫伏。",
+          "On reread the right bitline falls instead. At 4.22 nanoseconds left minus right is about 161 millivolts."
+        ],
+        [
+          "到五纳秒，左存储节点仍是高电平，这组激励下的写入和短时保持通过。",
+          "At five nanoseconds the left node remains high. This stimulus passes the write and short retention checks."
+        ],
+        [
+          "反向写入、长时间保持、低压和随机失配要另开测试，不能从这一次外推。",
+          "Run separate tests for the reverse write, long retention, low supply and mismatch. One trial cannot cover them."
+        ]
+      ]
+    },
+    {
+      "title": "把单元的通过条件升到阵列",
+      "kind": "table",
+      "formula": "参考模型逐地址比对 + 局部探针",
+      "steps": [
+        "记录应有数据",
+        "检查干扰和时序",
+        "保存首个失败现场"
+      ],
+      "lines": [
+        [
+          "扩展到阵列，先给每个地址建一份参考数据。写时仅更新掩码允许的位。",
+          "For an array, maintain reference data for every address. Update only enabled bits on writes."
+        ],
+        [
+          "每次读按输出有效时间去比较，未初始化的位要有单独标记，别把未知当成零。",
+          "Compare reads at the valid time. Track uninitialized bits separately instead of treating unknowns as zero."
+        ],
+        [
+          "按全零、全一、棋盘格和反棋盘格填充，验证同一位在不同邻居下的表现。",
+          "Fill zeros, ones, checkerboard and inverse checkerboard to expose neighbor-dependent behavior."
+        ],
+        [
+          "同一行连续换列，检查列选择残留。保持同一列换行，再查位线恢复和半选干扰。",
+          "Switch columns in one row to probe residual selection. Change rows in one column to check recovery and half-select disturb."
+        ],
+        [
+          "让读写紧挨着切换，再插入空闲，覆盖连续访问和重新启动两种边界。",
+          "Alternate back-to-back reads and writes, then insert idle cycles to cover both sustained operation and restart."
+        ],
+        [
+          "第一次失败时，保存前几拍指令、随机种子、地址和局部波形，避免后面错误淹没根因。",
+          "On first failure, save recent operations, seed, address and local traces before cascading errors obscure the cause."
+        ],
+        [
+          "大规模行为回归适合找协议问题，关键模拟窗口则要回到晶体管网表和寄生网表验证。",
+          "Use large behavioral regressions for protocol bugs. Verify critical analog windows on transistor and extracted netlists."
+        ]
+      ],
+      "table": [
+        [
+          "维度",
+          "输入变化",
+          "观察项目"
+        ],
+        [
+          "数据背景",
+          "棋盘与反棋盘",
+          "邻近耦合"
+        ],
+        [
+          "空间位置",
+          "四角和分段边界",
+          "局部延迟"
+        ],
+        [
+          "操作序列",
+          "写后读与空闲",
+          "残余电荷"
+        ],
+        [
+          "写掩码",
+          "部分字节",
+          "未写位保持"
+        ]
+      ]
+    },
+    {
+      "title": "练习，怎样缩小故障范围",
+      "kind": "table",
+      "formula": "控制变量，每轮只改变一项",
+      "steps": [
+        "同列换行",
+        "同行换列",
+        "改变上一拍数据"
+      ],
+      "lines": [
+        [
+          "给你一个现象，只有从写零紧接着切换到读一，顶部几行才偶尔出错。",
+          "Suppose only a write-zero followed immediately by a read-one sometimes fails on the top rows."
+        ],
+        [
+          "先让同一列的底行和顶行读同一份数据，共享感放，比较两次输入差分。",
+          "Read identical data from bottom and top rows in the same column. Compare inputs to their shared amplifier."
+        ],
+        [
+          "假如差分差异明显，再量局部字线到达，分开字线启动晚和位线发展慢两个因素。",
+          "If the signals differ, measure local wordline timing to separate a late launch from slow bitline development."
+        ],
+        [
+          "保持同一行换到不同感放，观察使能偏差、列开关和局部供电。",
+          "Stay on the same row but select a different amplifier. Inspect enable skew, mux devices and local supply."
+        ],
+        [
+          "再把写零改成写一，或插入空闲。如果故障消失，就优先查恢复和上一拍残余。",
+          "Change the previous write to one or insert idle time. If failure disappears, prioritize recovery and residual charge."
+        ],
+        [
+          "每一步都保留原来会失败的对照组。现象消失能缩小范围，不能单独证明唯一根因。",
+          "Keep the failing control case at every step. Removing a symptom narrows the search but cannot prove a unique cause."
+        ],
+        [
+          "接下来要把验证过的外部边界交给数字工具，这就进入时序库表征。",
+          "We now need to communicate verified external boundaries to digital tools. That calls for library characterization."
+        ]
+      ],
+      "table": [
+        [
+          "实验",
+          "保持不变",
+          "对比信号"
+        ],
+        [
+          "同列换行",
+          "感放",
+          "字线与差分"
+        ],
+        [
+          "同行换列",
+          "行地址",
+          "列选择与使能"
+        ],
+        [
+          "改变前序",
+          "目标数据",
+          "残余差分"
+        ],
+        [
+          "插入空闲",
+          "读写地址",
+          "预充恢复"
+        ]
+      ]
+    }
+  ]
+}

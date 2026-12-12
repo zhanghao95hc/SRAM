@@ -1,0 +1,333 @@
+{
+  "title": "系统权衡与综合设计评审",
+  "en": "System tradeoffs and final design review",
+  "sources": [
+    "https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html",
+    "https://ocw.mit.edu/courses/6-004-computation-structures-spring-2017/pages/c14/c14s1/",
+    "https://tnm.engin.umich.edu/wp-content/uploads/sites/353/2017/12/namK.pdf",
+    "README.md",
+    "study/probe_source.py",
+    "study/results/mux4_address_map.csv",
+    "study/timing_diagrams.md",
+    "study/layout_margin_lib.md",
+    "OpenRAM/technology/sky130/custom/sky130_replica_bitcell_array.py:29"
+  ],
+  "scenes": [
+    {
+      "title": "四个存储体就有四倍带宽吗",
+      "kind": "banks",
+      "focus": "read",
+      "formula": "bank = word_address mod 4",
+      "steps": [
+        "按字地址取余",
+        "步长为四产生冲突",
+        "改成步长五再算"
+      ],
+      "lines": [
+        [
+          "把存储器分成四个独立的单端口存储体，每个存储体每拍最多接受一个请求。",
+          "Split memory into four independent single-port banks. Each bank accepts at most one request per cycle."
+        ],
+        [
+          "以字为单位编号，用地址除以四的余数选存储体，商作为内部地址。",
+          "Number addresses by word. Divide by four, using the remainder as bank ID and the quotient as local address."
+        ],
+        [
+          "假设接口足够宽，同时请求零、一、二、三号字，四个存储体就能并行服务。",
+          "With a wide enough interface, words zero, one, two and three can be served by different banks in parallel."
+        ],
+        [
+          "换成零、四、八、十二号字，余数全是零，四个请求就要排队。",
+          "For words zero, four, eight and twelve, every remainder is zero, so all four requests must queue."
+        ],
+        [
+          "若矩阵每行正好四个字，按列取数恰好就会遇到这种冲突。",
+          "A matrix with four words per row produces this conflict when read down a column."
+        ],
+        [
+          "试着在行尾填一个空字，行距变成五个字，连续四行就会落到不同存储体。",
+          "Pad each row with one word. A stride of five now maps four successive rows to distinct banks."
+        ],
+        [
+          "这个例子多用了百分之二十五的空间，还要检查仲裁和返回总线能否跟上。",
+          "This example uses 25 percent extra space. Check whether arbitration and the return bus can keep up."
+        ]
+      ]
+    },
+    {
+      "title": "如何搭建直接映射缓存",
+      "kind": "table",
+      "focus": "read",
+      "formula": "32 = 22 + 6 + 4",
+      "steps": [
+        "十六字节为一行",
+        "六位索引选行",
+        "比较标记与有效位"
+      ],
+      "lines": [
+        [
+          "把一千零二十四字节的数据阵列做成直接映射缓存，规定每行十六字节。",
+          "Build a direct-mapped cache from a 1,024-byte data array with sixteen bytes per line."
+        ],
+        [
+          "容量除以行大小，一共有六十四行，这里说的缓存行是逻辑上的数据块。",
+          "Divide capacity by line size to get sixty-four lines. A cache line here means a logical data block."
+        ],
+        [
+          "假设处理器给出三十二位字节地址，最低四位负责在这一行里找字节。",
+          "Assume a 32-bit byte address. The low four bits locate a byte within the line."
+        ],
+        [
+          "接下来六位选中六十四行之一，剩下的二十二位作为地址标记。",
+          "The next six bits select one of 64 lines. The remaining 22 bits form the address tag."
+        ],
+        [
+          "只有这一行有效而且标记相等才算命中，否则就要发起缺失处理。",
+          "A hit requires a valid line and a matching tag. Otherwise the cache must handle a miss."
+        ],
+        [
+          "若采用写回策略，被替换的行如果已经修改，还要把旧数据写回下一级。",
+          "Under a write-back policy, a modified victim line must also be written back to the next level."
+        ],
+        [
+          "所以还要另算标记、有效位和脏位的开销，以及比较器占掉的时间。",
+          "Budget separately for tags, valid bits and dirty bits, and account for comparator delay."
+        ]
+      ],
+      "table": [
+        [
+          "地址字段",
+          "位范围",
+          "位数"
+        ],
+        [
+          "标记",
+          "31 … 10",
+          "22"
+        ],
+        [
+          "行索引",
+          "9 … 4",
+          "6"
+        ],
+        [
+          "字节偏移",
+          "3 … 0",
+          "4"
+        ]
+      ]
+    },
+    {
+      "title": "八路乘加每拍要读多少数据",
+      "kind": "table",
+      "focus": "read",
+      "formula": "8 × (1 B + 1 B) = 16 B / cycle",
+      "steps": [
+        "先算原始读需求",
+        "再算复用后流量",
+        "检查每拍实际冲突"
+      ],
+      "lines": [
+        [
+          "再把同一组存储体接到八路并行乘加器，每路每拍接收两个八位整数。",
+          "Now feed eight parallel multiply-accumulate units. Each takes two eight-bit integers every cycle."
+        ],
+        [
+          "假设权重和输入都不复用，每拍就要读十六字节，暂时忽略结果写回。",
+          "Without reusing weights or inputs, we need sixteen bytes of reads per cycle, ignoring result writes."
+        ],
+        [
+          "四个存储体各读一个三十二位的字，理论上刚好够，一次冲突就会让算力闲置。",
+          "Four banks reading one 32-bit word each just meet that demand. A single conflict can leave compute units idle."
+        ],
+        [
+          "如果八路共享同一个输入值，可以只读取一次，再广播到八路。",
+          "If all eight units share an input, read it once and broadcast it to every unit."
+        ],
+        [
+          "这时八个权重加一个输入，有效数据变成九字节，但实际总线按整字传输。",
+          "Eight weights and one input now use nine useful bytes, but the bus transfers whole words."
+        ],
+        [
+          "若权重对齐紧密排列而输入单独取，至少需要三个字，也就是十二字节。",
+          "With packed, aligned weights and a separate input fetch, at least three words or twelve bytes are needed."
+        ],
+        [
+          "下一步再把结果写回排到时间表里，逐拍检查单端口能否避免读写冲突。",
+          "Next schedule result writes and check each cycle for read-write conflicts on the single ports."
+        ]
+      ],
+      "table": [
+        [
+          "每拍读量",
+          "有效字节",
+          "最少整字"
+        ],
+        [
+          "无复用",
+          "16",
+          "4"
+        ],
+        [
+          "输入广播",
+          "9",
+          "3"
+        ],
+        [
+          "总线容量",
+          "16",
+          "4"
+        ]
+      ]
+    },
+    {
+      "title": "休眠多久才抵得过唤醒开销",
+      "kind": "flow",
+      "focus": "read",
+      "formula": "t = 20 nJ / 2 mW = 10 μs",
+      "steps": [
+        "区分保留和断电",
+        "计算节能临界点",
+        "验证唤醒首拍"
+      ],
+      "lines": [
+        [
+          "空闲时可以先停时钟减少翻转，但单元仍然接着电源，漏电还在。",
+          "Clock gating cuts idle switching, but powered cells still leak."
+        ],
+        [
+          "若设计支持低压保持，就能保留内容并减少漏电，唤醒时要等电压恢复。",
+          "Low-voltage retention can preserve data and reduce leakage. Wake-up must wait for supply recovery."
+        ],
+        [
+          "彻底断电则要考虑数据丢失，脏缓存行需要提前写回，恢复后还要重新装入。",
+          "Full power-off can lose data. Write back dirty cache lines first and reload data after wake-up."
+        ],
+        [
+          "做个假设，进入和退出休眠的额外能量合计二十纳焦，休眠期间节省两毫瓦。",
+          "Suppose entering and leaving sleep costs twenty extra nanojoules and sleep saves two milliwatts."
+        ],
+        [
+          "能量除以节省的功率，得到十微秒，稳定休眠超过这个时间才有净节能。",
+          "Divide energy by power saved. Steady sleep must exceed ten microseconds for a net saving."
+        ],
+        [
+          "即使能省电，唤醒延时也可能赶不上下一次请求，所以调度器要预留恢复时间。",
+          "Even when sleep saves energy, wake-up latency may miss the next request. Reserve recovery time."
+        ],
+        [
+          "电源恢复的瞬间还要关注浪涌，单独测试首拍的预充、译码和数据保持。",
+          "Watch for inrush as power returns. Test precharge, decoding and data retention on the first access."
+        ]
+      ]
+    },
+    {
+      "title": "动手把地址映射追到版图与仿真",
+      "kind": "flow",
+      "focus": "read",
+      "formula": "A = 255, D[31] → row 63, col 127",
+      "steps": [
+        "先查逻辑映射表",
+        "再定位实物坐标",
+        "最后对照局部波形"
+      ],
+      "lines": [
+        [
+          "实践时先运行仓库里的源码探查脚本，打开四选一列复用的地址映射表。",
+          "Run the repository’s source probe and open the address map for four-to-one column multiplexing."
+        ],
+        [
+          "找到地址二百五十五的第三十一号数据位，核对核心行号六十三、列号一百二十七。",
+          "Find data bit 31 at address 255. Verify core row 63 and column 127."
+        ],
+        [
+          "这只是逻辑位置，要得到真实坐标，还得确认镜像、边界单元和备用线。",
+          "That is a logical position. Check mirroring, edge cells and spare lines to recover physical coordinates."
+        ],
+        [
+          "接着选定公开工艺包和相容的技术分支，核对列数限制，再生成网表和版图。",
+          "Choose a public process kit and compatible branch. Check column constraints, then generate netlists and layout."
+        ],
+        [
+          "用版图工具做规则检查与寄生提取，用网表比较工具核对连接关系。",
+          "Run layout rule checks and parasitic extraction. Use a netlist comparison tool to verify connectivity."
+        ],
+        [
+          "对同一组激励分别跑原理图与提取后仿真，测量字线、感放输入与本地使能。",
+          "Apply identical stimuli before and after extraction. Measure wordlines, sense inputs and local enables."
+        ],
+        [
+          "项目已有的映射表可以直接核对，后面的版图和电路实验需要另行执行并留档。",
+          "You can verify the existing map now. The physical and circuit experiments still need to be run and documented."
+        ]
+      ]
+    },
+    {
+      "title": "最后评审，能否把感放推迟六个单位",
+      "kind": "table",
+      "focus": "read",
+      "formula": "读出截止 198，改后输出 199",
+      "steps": [
+        "先验算内部读裕量",
+        "再看外部截止",
+        "从失效路径反推改动"
+      ],
+      "lines": [
+        [
+          "最后回到开头的问题，同一套控制信号，为什么只有远端单元会读错？",
+          "Return to our opening question. Why might only distant cells fail under the same controller?"
+        ],
+        [
+          "在教学时序图里，远端净读裕量还有十四个单位，输出却只比截止早五个单位。",
+          "In the teaching diagram, far-end sensing has fourteen units of margin, but output has only five."
+        ],
+        [
+          "假设远端数据因布线额外晚到十五个单位，原来的净读裕量就变成负一。",
+          "Suppose extra routing delays the far-end data by fifteen units. Net sensing margin falls to minus one."
+        ],
+        [
+          "有人建议把感放使能推迟六个单位，单看内部，负一加六确实恢复到正五。",
+          "A proposed six-unit delay to sense enable takes the internal margin from minus one to plus five."
+        ],
+        [
+          "但假设再生和输出耗时不变，数据将在一百九十九才有效，比截止晚一个单位。",
+          "With unchanged regeneration and output delay, data becomes valid at 199, missing the deadline by one unit."
+        ],
+        [
+          "所以这项改动暂时不能通过，先排查位线负载和列选路径，再复核控制与输出。",
+          "Reject this change for now. Investigate bitline loading and column selection, then recheck control and output."
+        ],
+        [
+          "如果改的是共用副本延迟，还得重新检查写驱动释放、预充恢复和下次访问。",
+          "If the shared replica delay changes, recheck write-driver release, precharge recovery and the next access."
+        ],
+        [
+          "评审结束时，请把每项结论对应到具体单元、测量窗口、工作条件和验证记录。",
+          "Close the review by tying each conclusion to a cell, a measurement window, operating conditions and test records."
+        ]
+      ],
+      "table": [
+        [
+          "教学场景 / u",
+          "净读裕量",
+          "截止余量"
+        ],
+        [
+          "原设计",
+          "+14",
+          "+5"
+        ],
+        [
+          "数据晚 15",
+          "−1",
+          "读值不保证"
+        ],
+        [
+          "再延使能 6",
+          "+5",
+          "−1"
+        ]
+      ]
+    }
+  ]
+}

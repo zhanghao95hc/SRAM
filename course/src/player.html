@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SRAM 设计与验证 · 双语课程</title>
+<style>
+:root{color-scheme:dark;--bg:#08141f;--panel:#0f2334;--fg:#edf6fc;--low:#9cb5c7;--line:#20384b;--high:#5ae8cc;--gold:#ffb267}
+*{box-sizing:border-box}body{margin:0 auto;padding:0 clamp(14px,3.5vw,80px) 40px;max-width:2048px;background:var(--bg);color:var(--fg);font:16px/1.6 "Segoe UI","Microsoft YaHei",Arial,sans-serif}header,footer,.controls,.head{display:flex;align-items:center;justify-content:space-between;gap:16px}
+header{padding:25px 0 21px;border-bottom:1px solid var(--line);margin-bottom:26px}h1,h2,p{margin:0}h1{font-size:clamp(18px,1.8vw,30px);font-weight:620}h1 b{font-family:Consolas,monospace;color:var(--high);letter-spacing:2px;margin-right:16px}h2{font-size:21px;line-height:1.5}a{color:var(--high);text-decoration:none}a:hover{text-decoration:underline}
+small,.meta,footer{font-size:14px;color:var(--low)}main{display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,26vw,450px);gap:28px}video{width:100%;aspect-ratio:16/9;background:#030d17;display:block;outline:1px solid #2c4659}button,input,select{font:inherit;color:inherit;background:none;border:0}button,select{cursor:pointer}button:hover,button:focus-visible,summary:hover{color:var(--high);background:#10293a}button{text-align:left}input,select{border:1px solid #345166;background:var(--panel);border-radius:5px;padding:8px 10px}input{width:100%;margin:12px 0;font-size:15px}input::placeholder{color:var(--low)}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--high)}.controls{margin:20px 0 12px}.controls p{color:var(--low);font-size:15px}.controls div{flex:1}.controls select{width:95px;font:16px Consolas,monospace}.linkrow{display:flex;gap:16px;flex-wrap:wrap;align-items:center}.linkrow a{font-size:14px}
+aside{display:flex;flex-direction:column;max-height:calc(100vh - 148px);min-height:480px;position:sticky;top:18px}#list{overflow:auto;scrollbar-width:thin;scrollbar-color:#2b4f66 var(--bg);border-bottom:1px solid var(--line)}.head{margin-top:-5px}.head button{color:var(--high);font-size:14px;padding:6px}
+details{border-top:1px solid var(--line)}summary{display:flex;align-items:baseline;gap:12px;padding:15px 3px;cursor:pointer;font-weight:600;font-size:16px;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:'+';margin-left:auto;color:var(--low)}details[open] summary::after{content:'−'}summary b{font:17px Consolas,monospace;color:var(--low)}details[open] summary{color:var(--high)}
+.item{width:100%;display:flex;gap:13px;padding:10px 6px;align-items:baseline;line-height:1.55;font-size:14px}.item time{font:14px Consolas,monospace;color:#8bb4cd;flex:none}.item.here{background:#133c42;color:var(--high)}.item small{display:block}.item.here time{color:var(--high)}
+.note{background:var(--panel);border-left:3px solid var(--gold);padding:12px 16px;color:#d2e3f0;margin:20px 0 26px;font-size:15px}#now{color:var(--gold);margin-right:14px}.talk{margin:16px 0}.talk .item{padding:14px 12px;border-top:1px solid var(--line);font-size:17px;gap:16px}.talk small{font-size:16px}.talk time{color:var(--high)}footer{border-top:1px solid var(--line);padding-top:24px;flex-wrap:wrap}
+@media(max-width:960px){main{grid-template-columns:minmax(0,1fr);gap:20px}aside{position:static;min-height:0;max-height:55vh;grid-row:2}.lesson{display:contents}.lower{grid-row:3}header{flex-wrap:wrap;gap:4px;margin-bottom:16px;padding:16px 0}.controls{align-items:flex-start;flex-wrap:wrap}h2{font-size:19px}.talk .item{display:block}.item time{margin-right:5px}.talk time{display:block;margin-bottom:6px}}
+</style></head>
+<body>
+<header><h1><b>SRAM</b>设计与验证</h1><div class="meta" id="stats"></div></header>
+<main><section class="lesson"><div>
+<video controls preload="metadata" playsinline poster="media/cover.jpg" src="media/SRAM.mp4" id="v" aria-label="SRAM 中文讲解与中英字幕"></video>
+<div id="error" role="alert"></div>
+<div class="controls"><div><h2 id="chapter"></h2><p id="en"></p></div><select id="rate" aria-label="播放速度"><option value=".75">0.75 ×</option><option value=".9">0.90 ×</option><option value="1" selected>1.00 ×</option><option value="1.15">1.15 ×</option><option value="1.25">1.25 ×</option><option value="1.5">1.50 ×</option><option value="2">2.00 ×</option></select></div>
+</div><div class="lower">
+<div class="note"><strong id="now"></strong><span id="formula"></span></div>
+<div class="head"><h2>本节双语讲稿</h2><small>点击任意一句回放</small></div><section id="text" class="talk"></section></div>
+</section>
+<aside><div class="head"><h2>课程目录</h2><button type="button" id="locate">定位当前小节</button></div>
+<input id="find" type="search" aria-label="搜索中英文讲稿" placeholder="搜索主题或台词，如 写支持、offset">
+<div id="list"></div></aside></main>
+<footer><div>第 8–10 章采用教学时序模型。第 11 章使用 FreePDK45 单元仿真。</div><div class="linkrow">
+<a href="media/SRAM.mp4">完整 MP4</a><a href="media/SRAM.zh.srt" download>中文字幕</a><a href="media/SRAM.en.srt" download>英文字幕</a><a href="media/SRAM.zh-en.srt" download>双语字幕</a><a href="sources.md">参考资料</a></div></footer>
+<script>
+const data=COURSE_DATA_HERE;
+const $=id=>document.getElementById(id), v=$('v'),list=$('list'),find=$('find'),pad=i=>String(i).padStart(2,'0');
+const fmt=t=>[Math.floor(t/3600),Math.floor(t/60)%60,Math.floor(t)%60].map(pad).join(':');
+const el=(tag,str)=>{let o=document.createElement(tag);o.textContent=str||'';return o};
+$('stats').textContent=data.chapters.length+' 章   /   '+data.chapters.reduce((a,c)=>a+c.sections.length,0)+' 节　·　'+fmt(data.duration)+'　·　中文讲解 / English subtitles';
+let cur=0,part=0,idx=-1;
+function jump(t){v.currentTime=t;v.play().catch(()=>{});sync()}
+function item(t,z,e,callback){
+ const b=el('button');b.className='item';b.append(el('time',fmt(t)));let s=el('span',z);if(e)s.append(el('small',e));b.append(s);b.onclick=()=>{jump(t);if(callback)callback()};return b;
+}
+function menu(){
+ list.replaceChildren();let q=find.value.trim().toLowerCase();
+ if(q){
+ let rows=[];
+ for(const c of data.chapters){
+ if((c.title+' '+c.en).toLowerCase().includes(q))rows.push([c.t,c.title,c.en]);
+ for(const s of c.sections)if(s.slice(1).join(' ').toLowerCase().includes(q)) rows.push(s);
+ }
+ for(const [t,ch,j,z,e] of data.cues)if((z+' '+e).toLowerCase().includes(q))rows.push([t,z,e]);
+ list.append(el('small',rows.length?rows.length+' 条匹配':'没有匹配的内容，请更换关键词。'));
+ rows.sort((a,b)=>a[0]-b[0]).forEach(r=>list.append(item(...r)));list.scrollTop=0;return;
+ }
+ for(const c of data.chapters){
+ let d=el('details');d.id='unit'+c.ch;d.open=c.ch===cur;
+ let a=el('summary');a.append(el('b',pad(c.ch)),el('span',c.title));d.append(a);
+ c.sections.forEach(([t,z],j)=>{const b=item(t,z);b.id='sec'+c.ch+'_'+(j+1);d.append(b)});
+ list.append(d);
+ }
+ active();
+}
+function active(){
+ list.querySelectorAll('.here').forEach(b=>b.classList.remove('here'));
+ const b=$('sec'+cur+'_'+part);
+ if(b){b.classList.add('here');b.parentElement.open=true}
+}
+function sync(){
+ const t=v.currentTime+.01;
+ const c=data.chapters.findLast(o=>o.t<=t)||data.chapters[0];
+ const j=Math.max(1,c.sections.findLastIndex(s=>s[0]<=t)+1);
+ if(cur!==c.ch||j!==part){
+ cur=c.ch;part=j;active();
+ $('chapter').textContent=pad(cur)+'　'+c.title;$('en').textContent=c.en;
+ $('now').textContent=pad(cur)+'.'+pad(part)+'　'+c.sections[j-1][1];$('formula').textContent=c.sections[j-1][2];
+ const txt=$('text');txt.replaceChildren();
+ data.cues.forEach(([start,ch,sec,z,e],n)=>{if(ch===cur&&sec===part){let b=item(start,z,e);b.id='line'+n;txt.append(b)}});idx=-1;
+ }
+ const k=data.cues.findLastIndex(o=>o[0]<=t);
+ if(k!==idx){$('line'+idx)?.classList.remove('here');$('line'+k)?.classList.add('here');idx=k}
+}
+$('locate').onclick=()=>{find.value='';menu();let b=$('sec'+cur+'_'+part);if(b)list.scrollTop+=b.getBoundingClientRect().top-list.getBoundingClientRect().top-list.clientHeight/2};
+find.oninput=menu;$('rate').onchange=()=>{v.playbackRate=+$('rate').value};v.ontimeupdate=sync;v.onseeked=sync;
+v.onerror=()=>{$('error').textContent='请将 index.html 与 media 文件夹一起保留，或直接打开 media/SRAM.mp4。'};
+v.onloadedmetadata=()=>{const c=data.chapters[Number(location.hash.slice(1))-1];if(c)v.currentTime=c.t};
+sync();menu();
+</script></body></html>

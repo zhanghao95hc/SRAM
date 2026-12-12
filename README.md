@@ -4,7 +4,15 @@
 
 研究对象固定为 OpenRAM **1.2.50**，提交 [`2f7b3866418ac1ce17ad959207a1489033d8c577`](https://github.com/VLSIDA/OpenRAM/tree/2f7b3866418ac1ce17ad959207a1489033d8c577)。[OpenRAM](OpenRAM) 以 Git 子模块收录，本仓库没有修改上游源码。
 
-当前成果是源码分析、可重复运行的方法探查及布局示意。尚未执行完整宏生成、PDK 初始化、SPICE 电路仿真、PEX、DRC/LVS 或 STA，也没有交付经过电路验证的 `.lib`。
+## SRAM 设计与验证双语视频课
+
+全长 **1 小时 12 分 52 秒**，共 16 章、98 节。中文旁白配中英字幕，从 6T 单元讲到外围、阵列、版图、控制时序、Liberty 表征、测试、良率和交付。
+
+[下载完整 MP4](https://media.githubusercontent.com/media/zhanghao95hc/SRAM/main/course/media/SRAM.mp4) · [下载离线课程包](https://media.githubusercontent.com/media/zhanghao95hc/SRAM/main/course/SRAM-course.zip) · [章节与实验说明](course/README.md) · [中英逐句讲稿](course/transcript.md)
+
+解压离线包后打开 `course/index.html`，可按章节、公式或中英文台词定位视频。用 Git 克隆时请先安装 Git LFS。已有仓库可运行 `git lfs pull --include="course/media/SRAM.mp4"` 仅获取播放所需的成片。
+
+第 11 章使用 ngspice 47 和 FreePDK45 标称模型完成了 [6T 单元仿真](course/lab)。近远端读写图使用无量纲教学参数。完整宏生成、整阵列 PEX、DRC/LVS、STA 和签核级 `.lib` 验证仍待开展。
 
 ## 当前分析总结
 

@@ -1,0 +1,402 @@
+{
+  "title": "读写解耦与低压设计",
+  "en": "Read isolation, port conflicts and low-voltage assists",
+  "sources": [
+    "Electronics 8(6), 611 · 8T 隔离读口与未选单元漏电 https://www.mdpi.com/2079-9292/8/6/611",
+    "UC Berkeley · SRAM failure mechanisms，半选与可读性 https://escholarship.org/content/qt0qd1w5tr/qt0qd1w5tr.pdf#page=58",
+    "UC eScholarship · §4.3，半选、辅助电路与可靠性 https://escholarship.org/content/qt21s900g6/qt21s900g6_noSplash_b589bdf12a18e571e9e17e8726522b01.pdf#page=96",
+    "AMD UG573 · 双端口存储器按端口顺序定义同址行为的实例 https://docs.amd.com/r/en-US/ug573-ultrascale-memory-resources/Dual-Port-SRAM-Array-Operations",
+    "Renesas AN-91 · 异步双口存储器仲裁 https://www.renesas.com/en/document/apn/91-most-commonly-asked-questions-about-async-dual-ports"
+  ],
+  "scenes": [
+    {
+      "title": "八管单元怎样隔开读取路径",
+      "kind": "eight",
+      "focus": "read",
+      "formula": "读字线开启时，Q = 1 使读位线放电",
+      "steps": [
+        "保留原来的写通路",
+        "存储节点只驱动栅极",
+        "读出极性由接法决定"
+      ],
+      "lines": [
+        [
+          "如果六管单元降压以后，读取时总是把零节点抬得太高，还能怎样处理？",
+          "If a low-voltage six-transistor cell suffers excessive read disturb, what else can we change?"
+        ],
+        [
+          "一种做法是保留原来的六个管子用于存储和写入，另外增加两个管子专门读。",
+          "One option keeps six devices for storage and writing, then adds two dedicated read devices."
+        ],
+        [
+          "这两只管子串在独立读位线和地之间，上管由读字线控制，下管由左存储节点控制。",
+          "They connect the read bitline to ground in series. The read wordline drives the top gate and the left node the bottom gate."
+        ],
+        [
+          "读之前先预充这根单端位线，写字线始终关闭，然后单独拉高读字线。",
+          "Precharge the single-ended read bitline, keep the write wordline off and raise only the read wordline."
+        ],
+        [
+          "按图中的接法，左边存一时两管都开，读位线下降，存零时下管截止。",
+          "With this wiring, a stored one turns on both devices and discharges the line. A stored zero keeps the bottom device off."
+        ],
+        [
+          "存储节点只接到读管的栅极，读位线不再通过导通的访问管直接抬高这个节点。",
+          "The storage node drives a gate. The read bitline no longer pulls it up directly through an enabled access device."
+        ],
+        [
+          "于是可以分别优化读电流和写入能力，代价是更多器件、布线和外围控制。",
+          "Read current and writeability can now be tuned separately, at the cost of extra devices, wiring and controls."
+        ],
+        [
+          "比较不同八管或十管方案时，先沿连接图追踪电流，管子数量本身说明不了极性。",
+          "When comparing eight- or ten-device designs, trace the connections. The transistor count alone says nothing about polarity."
+        ]
+      ]
+    },
+    {
+      "title": "单端读出也有最迟判决时刻",
+      "kind": "plot",
+      "focus": "read",
+      "formula": "V放电(t) < V参考 < V保持(t)",
+      "steps": [
+        "选中支路要足够快",
+        "未选支路也会漏电",
+        "参考电压夹在中间"
+      ],
+      "plot": {
+        "x": "读字线开启后的时间",
+        "y": "读位线归一化电压",
+        "curves": [
+          [
+            "存零，缓慢漏电",
+            [
+              1,
+              0.97,
+              0.935,
+              0.9,
+              0.865,
+              0.83,
+              0.795,
+              0.76,
+              0.725,
+              0.69,
+              0.655
+            ]
+          ],
+          [
+            "存一，主动放电",
+            [
+              1,
+              0.92,
+              0.83,
+              0.74,
+              0.65,
+              0.56,
+              0.49,
+              0.43,
+              0.38,
+              0.34,
+              0.31
+            ]
+          ]
+        ]
+      },
+      "lines": [
+        [
+          "分开读写以后，单元内部更安稳了，外面的读位线却还有一个难题。",
+          "Separate ports reduce internal disturb, but the read bitline still presents a challenge."
+        ],
+        [
+          "看下降较快的曲线，选中的单元正主动放电，判决太早时电压还没降下来。",
+          "The faster trace shows an active discharge. A decision made too early sees too little voltage drop."
+        ],
+        [
+          "另一条曲线本来应该保持高电平，可是同列其余单元的读管关断后仍有漏电。",
+          "The other trace should stay high, yet the disabled read devices in the rest of the column still leak."
+        ],
+        [
+          "这些小电流加起来，会让本该保持高电平的读位线也慢慢下降。",
+          "These small currents add up and gradually discharge a bitline intended to stay high."
+        ],
+        [
+          "用固定参考电压判决时，主动放电的轨迹要低于参考，保持的轨迹要高于参考。",
+          "At a fixed sensing reference, the active trace must be below the reference and the held trace above it."
+        ],
+        [
+          "如果等得太久，保持的轨迹也可能越过参考，于是读错另一种数据。",
+          "Wait too long and the held trace may also cross the reference, producing the opposite read error."
+        ],
+        [
+          "验证时要改变同列未选单元的数据背景，因为存储内容会改变读管的偏置。",
+          "Vary the contents of unselected cells in the same column. Stored data changes read-device bias."
+        ],
+        [
+          "缩短位线可以减少挂接的漏电支路，却要付出更多局部读出电路的面积。",
+          "Shorter bitlines reduce the number of leaking branches, but require more local sensing circuitry."
+        ]
+      ]
+    },
+    {
+      "title": "没被写入的单元为什么也会翻转",
+      "kind": "array",
+      "focus": "write",
+      "formula": "每行 128 位，整字写只更新 32 位",
+      "steps": [
+        "行选中而列未选",
+        "相邻数据也受扰动",
+        "局部写后检查整行"
+      ],
+      "lines": [
+        [
+          "回到每行四个字的例子，现在要修改其中一个字，整根写字线一起升高。",
+          "Return to four words per row. To update just one word, the entire write wordline rises."
+        ],
+        [
+          "一百二十八个单元都接通了访问管，写驱动却只给三十二个目标位提供新数据。",
+          "Access devices turn on in 128 cells, but only 32 target bits receive new data from write drivers."
+        ],
+        [
+          "剩下九十六位选中了行却没有选中列，这就是一种典型的半选状态。",
+          "The remaining 96 bits are row-selected but column-unselected. This is a typical half-select condition."
+        ],
+        [
+          "如果未选位线原来预充到高电平，它们就会像六管单元读出时那样抬高低节点。",
+          "If unselected bitlines were precharged high, they can lift low storage nodes just as in a six-transistor read."
+        ],
+        [
+          "即使八管单元的读口已经隔离，写字线打开时，原来的写通路仍可能引入这种扰动。",
+          "Even with an isolated eight-transistor read port, the original write path can cause this disturbance during a write."
+        ],
+        [
+          "若再开字节掩码，只写八位，同一根写字线上就有一百二十位需要保留。",
+          "With a byte mask writing only eight bits, 120 bits on the same write wordline must retain their contents."
+        ],
+        [
+          "可以把写字线分段单独选通，代价是更多局部译码，还要防止选通毛刺。",
+          "Segmenting the write wordline limits access, at the cost of local decode logic and a need to suppress glitches."
+        ],
+        [
+          "测试时对同一地址连续反复写入，再读整行的其他字，专门寻找累积扰动。",
+          "Stress one address with repeated writes, then read the other words in that row to check for cumulative disturb."
+        ]
+      ]
+    },
+    {
+      "title": "两个端口碰到同一地址怎么办",
+      "kind": "table",
+      "focus": "ports",
+      "formula": "端口数量、可并发操作、同址语义分开写",
+      "steps": [
+        "区分读口和写口",
+        "列出同址组合",
+        "约定冲突处理"
+      ],
+      "table": [
+        [
+          "两路请求",
+          "物理条件",
+          "需要约定"
+        ],
+        [
+          "读与读",
+          "具备双读通路",
+          "能否同时读"
+        ],
+        [
+          "读与写",
+          "同时访问同址",
+          "旧值或新值"
+        ],
+        [
+          "写与写",
+          "写掩码可能重叠",
+          "仲裁或禁止"
+        ],
+        [
+          "异步访问",
+          "边沿间距很小",
+          "冲突时间窗"
+        ]
+      ],
+      "lines": [
+        [
+          "八管单元有分开的读通路和写通路，并不自动具备两个都能任意读写的端口。",
+          "Separate read and write paths in an eight-transistor cell do not automatically create two full read-write ports."
+        ],
+        [
+          "一个专读口配一个专写口，与两个独立读写口，能接受的请求组合明显不同。",
+          "One read-only plus one write-only port accepts different request pairs from two independent read-write ports."
+        ],
+        [
+          "即使单元支持并发访问，也要核对译码器、位线和外围有没有共享资源冲突。",
+          "Even when a cell supports concurrency, check decoders, bitlines and periphery for shared-resource conflicts."
+        ],
+        [
+          "最容易遗漏的情况是同址读写，读口该交出写入前的旧值，还是这次写入的新值？",
+          "Same-address read and write are easy to overlook. Should the reader receive the old or the new data?"
+        ],
+        [
+          "要返回新值，可以检测地址相等并旁路写数据，局部写时还得合并未改动的字节。",
+          "For new data, detect matching addresses and forward the write. Partial writes also require merging unchanged bytes."
+        ],
+        [
+          "如果宏没有承诺冲突时的结果，就在上层仲裁，不能靠仿真语句的执行顺序猜答案。",
+          "If the macro leaves the result unspecified, arbitrate upstream. Simulator statement order cannot define the hardware."
+        ],
+        [
+          "两个端口都写同一地址时，还要区分掩码是否重叠，明确哪些组合必须禁止。",
+          "For simultaneous writes to one address, distinguish overlapping masks and explicitly forbid unsupported combinations."
+        ],
+        [
+          "异步端口没有共同的周期边界，需要按两个访问边沿的时间间隔检查冲突。",
+          "Asynchronous ports have no shared cycle boundary. Check conflicts by the time separation between access edges."
+        ]
+      ]
+    },
+    {
+      "title": "低压辅助电路到底在帮助谁",
+      "kind": "table",
+      "focus": "assist",
+      "formula": "先定位失效模式，再选辅助电路",
+      "steps": [
+        "读辅助减轻扰动",
+        "写辅助打破反馈",
+        "检查邻位和电压应力"
+      ],
+      "table": [
+        [
+          "手段",
+          "预期收益",
+          "主要复查项"
+        ],
+        [
+          "降低读字线",
+          "减小读扰",
+          "读电流变小"
+        ],
+        [
+          "抬高写字线",
+          "增强访问管",
+          "同行半选"
+        ],
+        [
+          "负位线",
+          "增强写低",
+          "器件端压"
+        ],
+        [
+          "降低单元电源",
+          "削弱上拉",
+          "共享域保持"
+        ]
+      ],
+      "lines": [
+        [
+          "低电压下如果主要失效是读扰，六管单元可以试着把读字线的高电平压低一点。",
+          "If read disturb dominates at low supply, try a reduced high level on a six-transistor cell's read wordline."
+        ],
+        [
+          "访问管变弱，存零节点的抬升会减小，但位线放电也变慢，要重新检查感测时刻。",
+          "Weaker access reduces low-node rise but slows bitline discharge. Recheck the sensing instant."
+        ],
+        [
+          "写入困难时可以短暂抬高写字线，增强访问管，不过同行半选单元也会受影响。",
+          "A brief write-wordline boost can strengthen access, but also affects half-selected cells in the row."
+        ],
+        [
+          "另一种方法是把要写低的那根位线短暂拉到地以下，增加访问管的有效过驱动。",
+          "Another option briefly drives the low bitline below ground to increase access-transistor overdrive."
+        ],
+        [
+          "也可以在写入期间降低局部单元电源，削弱上拉，同时检查共享供电的邻位能否保持。",
+          "A local supply dip weakens the pull-up during writing. Check retention in neighboring cells on the same rail."
+        ],
+        [
+          "这些方法都要把辅助脉冲的幅度、宽度和相对时刻作为变量，找出允许范围。",
+          "For each assist, sweep amplitude, width and relative timing to find an acceptable range."
+        ],
+        [
+          "尤其要对照工艺可靠性规则，检查器件各端最大压差、持续时间和重复次数。",
+          "Check peak terminal voltages, stress duration and repetition against process reliability rules."
+        ],
+        [
+          "把辅助电路本身的面积、能量和恢复时间也算进去，才能公平比较几种方案。",
+          "Include area, energy and recovery time of the assist circuitry itself for a fair comparison."
+        ]
+      ]
+    },
+    {
+      "title": "练习：算出单端读的可行窗口",
+      "kind": "table",
+      "focus": "read",
+      "formula": "35 < t < 55  ·  取样 45，双侧各余 10",
+      "steps": [
+        "找最慢真放电",
+        "找最快假放电",
+        "两端各扣预算"
+      ],
+      "table": [
+        [
+          "教学事件",
+          "时间单位",
+          "作用"
+        ],
+        [
+          "最晚主动越阈",
+          "30",
+          "下界"
+        ],
+        [
+          "最早漏电越阈",
+          "60",
+          "上界"
+        ],
+        [
+          "两侧各留 5",
+          "35 到 55",
+          "窗口边界"
+        ],
+        [
+          "选在中点",
+          "45",
+          "双侧余 10"
+        ]
+      ],
+      "lines": [
+        [
+          "现在用无量纲的教学时间，算一次判决窗口，所有时刻都从读字线开启算起。",
+          "Use illustrative time units for a sensing-window exercise. Measure from read-wordline activation."
+        ],
+        [
+          "扫描所有候选位置，假定本该主动放电的位线，最慢在时刻三十越过参考电压。",
+          "Across the candidate locations, assume the slowest active discharge crosses the reference at time 30."
+        ],
+        [
+          "本该保持高电平的位线受漏电影响，最快在时刻六十就会降到参考电压。",
+          "Among bitlines meant to stay high, the earliest leakage-driven reference crossing is at time 60."
+        ],
+        [
+          "判决必须晚于三十，又早于六十，现在给两侧分别预留五个单位的时间预算。",
+          "Sense after 30 but before 60. Now reserve five units of timing budget on each side."
+        ],
+        [
+          "左边界向右移到三十五，右边界向左移到五十五，中间还剩二十个单位。",
+          "The lower bound moves to 35 and the upper bound to 55. The remaining window spans 20 units."
+        ],
+        [
+          "选择中间的四十五作为判决时刻，到两边各有十个单位的剩余裕量。",
+          "Sensing at the midpoint of 45 leaves ten units of additional margin on either side."
+        ],
+        [
+          "如果外部截止时间又要求四十二以前判完，就得把右边界进一步收紧。",
+          "If the external deadline requires a decision before 42, tighten the upper bound further."
+        ],
+        [
+          "这种寻找公共窗口的思路，也能用在接下来要分析的阵列控制和近远端时序上。",
+          "We can apply the same common-window reasoning to array control and near- versus far-end timing."
+        ]
+      ]
+    }
+  ]
+}

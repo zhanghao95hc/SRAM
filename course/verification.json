@@ -1,0 +1,18 @@
+{
+  "sha256": "54484b915f8dee61a6ff7aca5be709f4a1fa003c4f3bf7bb9a316842cd6a34a4",
+  "size_bytes": 135617804,
+  "video_seconds": 4372.25,
+  "audio_seconds": 4372.25,
+  "decoded_frames": 5238,
+  "chapter_marks": 16,
+  "scenes": 98,
+  "bilingual_cues": 705,
+  "max_video_cue_error_s": 0.0,
+  "audio_peak": 0.9425058364868164,
+  "audio_rms_dbfs": -20.887073387417168,
+  "spice_read_delta_100mV_ps": [
+    36,
+    65,
+    122
+  ]
+}

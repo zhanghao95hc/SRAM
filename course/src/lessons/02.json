@@ -1,0 +1,334 @@
+{
+  "title": "六个晶体管怎样保存一位",
+  "en": "How six transistors store one bit",
+  "sources": [
+    "UC Berkeley EECS 151 · SRAM cell operation and sizing https://www-inst.eecs.berkeley.edu/~eecs151/fa21/files/lectures/Lecture23-SRAM-1up.pdf",
+    "MIT 6.004 · SRAM read and write https://computationstructures.org/videos/caches/lecture.pdf",
+    "Grossar et al. · Read stability and write-ability analysis https://lirias.kuleuven.be/server/api/core/bitstreams/b678ddf6-09eb-46e7-a73d-8c876310fadb/content"
+  ],
+  "scenes": [
+    {
+      "title": "先从两只反相器看反馈",
+      "kind": "cell",
+      "focus": "hold",
+      "formula": "Q = NOT(QB)  ·  QB = NOT(Q)",
+      "steps": [
+        "辨认上拉和下拉",
+        "两级反相形成反馈",
+        "两个状态都能保持"
+      ],
+      "lines": [
+        [
+          "先看六管单元中间的四个管子，左右各两个，组成两只互相驱动的反相器。",
+          "Four central devices form two inverters, one on each side, each driving the other."
+        ],
+        [
+          "每只反相器上面是接电源的上拉管，下面是接地的下拉管。",
+          "Each inverter has a pull-up to the supply and a pull-down to ground."
+        ],
+        [
+          "输入为高时，下拉管导通，输出接近地电位，输入为低时正好相反。",
+          "A high input turns on the pull-down and brings the output near ground. A low input does the reverse."
+        ],
+        [
+          "假设左边存零，左节点的低电压送到右边，就会让右节点保持高电平。",
+          "Suppose the left node holds zero. Its low voltage keeps the right inverter output high."
+        ],
+        [
+          "右边的高电压又送回左边，继续打开左侧下拉管，把零稳稳地拉住。",
+          "The high right node feeds back to keep the left pull-down on and reinforce the zero."
+        ],
+        [
+          "把两个节点的高低互换，这个推理依然成立，所以同一结构有两个稳定状态。",
+          "Swap the two node levels and the argument still works. The circuit has two stable states."
+        ],
+        [
+          "在两个状态之间还有不稳定的平衡点，微小的不对称就可能决定最终走向。",
+          "An unstable equilibrium lies between them. A tiny imbalance can determine where the cell settles."
+        ],
+        [
+          "因此没有预置机制的存储器刚上电时，不能默认每一位都等于零。",
+          "At power-up, memory without initialization circuitry cannot be assumed to contain all zeros."
+        ]
+      ]
+    },
+    {
+      "title": "字线怎样把单元接到位线",
+      "kind": "cell",
+      "focus": "read",
+      "formula": "WL ↑   →   BL ↔ Q   ·   BR ↔ QB",
+      "steps": [
+        "关字线隔离单元",
+        "预充并均衡位线",
+        "再打开两只访问管"
+      ],
+      "lines": [
+        [
+          "剩下两只访问管像受控开关，分别把左右存储节点接到一对位线上。",
+          "Two access devices act as controlled switches linking the storage nodes to the bitline pair."
+        ],
+        [
+          "同一行的访问管由同一根字线控制，同一列的许多单元则共用位线。",
+          "Cells in a row share wordline control. Cells in a column share bitlines."
+        ],
+        [
+          "字线拉低时，访问管关断，别的行可以使用这对位线，当前单元继续保持。",
+          "With its wordline low, a cell holds its state while other rows use the bitline pair."
+        ],
+        [
+          "准备读出时，先把两根位线都充到接近电源电压，再让它们彼此均衡。",
+          "Before a read, precharge both bitlines near the supply and equalize them."
+        ],
+        [
+          "均衡能减小上一次访问留下的差分，否则新数据先要抵消旧的偏差。",
+          "Equalization reduces residual differential that a new read would otherwise have to overcome."
+        ],
+        [
+          "解除预充和均衡以后，再打开目标字线，让单元决定哪一边的电压先下降。",
+          "Release precharge and equalization, then raise the selected wordline so the cell can develop a signal."
+        ],
+        [
+          "若预充管一直强力供电，单元就得和它争电流，差分建立也会受影响。",
+          "If a strong precharger stays on, it fights the cell current and affects differential development."
+        ]
+      ]
+    },
+    {
+      "title": "读零时为什么零节点反而升高",
+      "kind": "cell",
+      "focus": "read",
+      "formula": "VQ ≈ VBL × Rpd / (Racc + Rpd)",
+      "steps": [
+        "沿左位线追电流",
+        "估算低节点抬升",
+        "判断反馈能否恢复"
+      ],
+      "lines": [
+        [
+          "仍然让左边存零，右边存一，现在从已经预充的左位线沿电流方向往下走。",
+          "Keep zero on the left and one on the right. Follow current from the precharged left bitline."
+        ],
+        [
+          "电流先经过左侧访问管，再经过左侧下拉管流到地，左位线逐渐放电。",
+          "Current flows through the left access transistor and pull-down to ground, discharging the left bitline."
+        ],
+        [
+          "两只管子的连接点恰好是存零的节点，下拉管有电阻，这里就会出现压降。",
+          "Their junction is the stored zero. The pull-down has finite resistance, so a voltage develops there."
+        ],
+        [
+          "暂时把两只管子看成串联电阻，节点电压约等于位线电压乘以下拉电阻占比。",
+          "As a rough divider, the node voltage is the bitline voltage times the pull-down share of resistance."
+        ],
+        [
+          "假设访问电阻是下拉电阻的三倍，节点会抬到当时位线电压的四分之一。",
+          "If access resistance is three times pull-down resistance, the node reaches a quarter of the bitline voltage."
+        ],
+        [
+          "抬升太高会让右节点下滑，又削弱左边的下拉，这个反馈可能把单元翻转。",
+          "Too much rise pulls the right node down, weakening the left pull-down. Feedback can flip the bit."
+        ],
+        [
+          "真实晶体管的电流随偏置改变，手算只看趋势，翻不翻要看两侧的动态轨迹。",
+          "Device currents change with bias. The divider shows a trend. Both node trajectories determine an upset."
+        ]
+      ]
+    },
+    {
+      "title": "估算一个小差分要等多久",
+      "kind": "plot",
+      "focus": "read",
+      "formula": "Δt ≈ CBL × ΔV / Iread = 250 ps",
+      "steps": [
+        "同电位起步",
+        "积分放电电流",
+        "用电荷估算时间"
+      ],
+      "plot": {
+        "x": "读出时间",
+        "y": "归一化电压",
+        "curves": [
+          [
+            "右位线",
+            [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ]
+          ],
+          [
+            "左位线",
+            [
+              1,
+              1,
+              0.97,
+              0.94,
+              0.91,
+              0.88,
+              0.855,
+              0.835,
+              0.82
+            ]
+          ]
+        ]
+      },
+      "lines": [
+        [
+          "图中只画读出初期，右位线接近原来的高电平，左位线慢慢下降。",
+          "In this sketch of early readout, the right bitline stays near its initial high while the left one falls."
+        ],
+        [
+          "位线越长，连接的单元越多，金属和晶体管贡献的总电容往往也越大。",
+          "Longer bitlines usually connect more cells, adding metal and transistor capacitance."
+        ],
+        [
+          "用一组假设值做估算，左位线电容一百飞法，平均净放电电流二十微安。",
+          "For an estimate, assume 100 femtofarads on the left bitline and 20 microamps of average net discharge."
+        ],
+        [
+          "若另一侧保持不变，要建立五十毫伏的差分，左边必须移走多少电荷？",
+          "If the other side stays fixed, how much charge must leave the left bitline to develop 50 millivolts?"
+        ],
+        [
+          "电容乘以电压变化量，得到五飞库仑，再除以电流，得到二百五十皮秒。",
+          "Capacitance times voltage change gives five femtocoulombs. Dividing by current gives 250 picoseconds."
+        ],
+        [
+          "保持其他条件不变，把电容减半，这段等待时间也会近似减半。",
+          "With all other conditions fixed, halving the capacitance roughly halves this interval."
+        ],
+        [
+          "这个估算只覆盖位线放电，还没有算译码、字线传播、列选择和放大器再生。",
+          "This covers bitline discharge only. Decoding, wordline propagation, column selection and sensing add delay."
+        ],
+        [
+          "设计时还要回到放大器输入端，确认传过去的差分确实够它分辨。",
+          "At design time, check that the differential reaching the sense amplifier input is actually sufficient."
+        ]
+      ]
+    },
+    {
+      "title": "写零和写一怎样打破原有状态",
+      "kind": "cell",
+      "focus": "write",
+      "formula": "写 0   ·   BL = 0   ·   BR = VDD",
+      "steps": [
+        "先反向初始化",
+        "低位线对抗上拉",
+        "撤掉驱动再读回"
+      ],
+      "lines": [
+        [
+          "现在把左节点初始化为一，右节点初始化为零，准备把左边改写成零。",
+          "Initialize the left node to one and the right to zero. Now write zero to the left."
+        ],
+        [
+          "写驱动器把左位线压低，右位线保持高电平，再让字线接通访问管。",
+          "The write driver pulls the left bitline low and holds the right one high. The wordline enables access."
+        ],
+        [
+          "原先导通的左上拉管仍在补充电流，访问管必须把左节点往低处拉。",
+          "The left pull-up initially supplies current. The access path must still pull that node down."
+        ],
+        [
+          "左节点一旦降得足够低，右边的反相器就会把右节点推高。",
+          "Once the left node falls far enough, the right inverter raises the right node."
+        ],
+        [
+          "这又削弱了左上拉管，打开左下拉管，正反馈开始帮助写入。",
+          "This weakens the left pull-up and turns on the left pull-down. Positive feedback now assists the write."
+        ],
+        [
+          "写一时交换两根位线的驱动方向，改由右侧低位线去压倒原来的高节点。",
+          "To write one, reverse the bitline drive. The low right bitline now pulls down the previous high node."
+        ],
+        [
+          "两个方向的器件和走线未必完全对称，所以两个翻转方向都必须单独验证。",
+          "Device and routing mismatch can break symmetry. Verify both write directions separately."
+        ],
+        [
+          "写完要撤掉外部强制条件，等单元独立保持一段时间，再重新读回。",
+          "After writing, release external drive, let the cell hold on its own, then read it back."
+        ]
+      ]
+    },
+    {
+      "title": "练习：访问管加宽会发生什么",
+      "kind": "table",
+      "focus": "read",
+      "formula": "CR = βPD / βAX  ·  WR = βAX / βPU",
+      "steps": [
+        "先定义强度比",
+        "同时计算两项",
+        "用波形验证取舍"
+      ],
+      "table": [
+        [
+          "相对强度示例",
+          "原设计",
+          "增强访问管"
+        ],
+        [
+          "下拉 / 访问",
+          "2 / 1",
+          "2 / 1.25"
+        ],
+        [
+          "访问 / 上拉",
+          "1 / 0.8",
+          "1.25 / 0.8"
+        ],
+        [
+          "读强度比",
+          "2.00",
+          "1.60"
+        ],
+        [
+          "写强度比",
+          "1.25",
+          "1.56"
+        ]
+      ],
+      "lines": [
+        [
+          "假设你发现写入困难，想把访问管加宽，先估计一下读和写会怎样变化。",
+          "Suppose writes are difficult and you widen the access device. Predict the effects on both operations."
+        ],
+        [
+          "这里给三种管子假定相对强度，下拉为二，访问为一，上拉为零点八。",
+          "Assign illustrative relative strengths of two for pull-down, one for access and zero point eight for pull-up."
+        ],
+        [
+          "用下拉强度除以访问强度，原来的读强度比为二，访问管增强后降到一点六。",
+          "Pull-down divided by access strength gives a read ratio of two. A stronger access device lowers it to 1.6."
+        ],
+        [
+          "这意味着读零时位线更容易抬高内部节点，要小心读扰变大。",
+          "During a read of zero, the bitline can raise the internal node more easily, increasing disturb risk."
+        ],
+        [
+          "用访问强度除以上拉强度，写强度比则从一点二五提高到约一点五六。",
+          "Access divided by pull-up strength gives a write ratio rising from 1.25 to about 1.56."
+        ],
+        [
+          "写低原来的高节点更有利，但访问管加宽还可能增加字线和位线负载。",
+          "Pulling a high node low becomes easier, but wider access devices can load both wordlines and bitlines."
+        ],
+        [
+          "这里的强度是简化参数，实际要在相关偏置下比较电流，不能照搬这组比值。",
+          "These strengths are simplified parameters. Compare currents at relevant biases before choosing ratios."
+        ],
+        [
+          "下一步就把两版电路放在相同条件下，同时测读稳定性和最短写入时间。",
+          "Next, compare both circuits under identical conditions for read stability and minimum write time."
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+.build/
+.venv/
+media/*.mp4
+!media/SRAM.mp4
+*.zip
+!SRAM-course.zip
+output/
+.playwright-cli/

@@ -1,0 +1,254 @@
+{
+  "title": "读时序的两侧裕量",
+  "en": "Read timing at the near and far corners",
+  "sources": [
+    "study/timing_model.py",
+    "study/results/timing_events.json",
+    "study/timing_diagrams.md",
+    "OpenRAM/compiler/modules/sense_amp_array.py:180-192",
+    "Amrutur & Horowitz, A Replica Technique for Wordline and Sense Control in Low-Power SRAMs https://doi.org/10.1109/4.705359",
+    "Variation-Tolerant SRAM Sense-Amplifier Timing Using Configurable Replica Bitlines https://users.ece.cmu.edu/~xinli/papers/2008_CICC_sram.pdf"
+  ],
+  "scenes": [
+    {
+      "title": "同一发令时刻，两条不同的路",
+      "kind": "floor",
+      "formula": "N  左下角     F  右上角",
+      "steps": [
+        "固定公共控制",
+        "分别访问近远端",
+        "测到本地引脚"
+      ],
+      "lines": [
+        [
+          "回到开场那个故障，为什么同一条读命令，偏偏右上角容易出错？",
+          "Back to our opening failure. Why might the same read command fail in the upper right?"
+        ],
+        [
+          "把控制器到字线、单元到感放、使能到感放，画成三条独立路径。",
+          "Trace three paths separately, from control to wordline, cell to sense amp, and enable to sense amp."
+        ],
+        [
+          "字线从左边进来，位线从下方接到读写外围，角落的距离由此得名。",
+          "Wordlines enter from the left and bitlines meet the periphery below. This defines near and far."
+        ],
+        [
+          "我们把左下和右上两次独立访问叠放比较，单口每次只选一行。",
+          "We overlay two separate accesses, lower left and upper right. The single port selects one row at a time."
+        ],
+        [
+          "这两处选用不同感放。如果只换同一列的行，两条数据路径共享同一个本地使能。",
+          "These corners use different amplifiers. Two rows in one column share a local sense enable."
+        ],
+        [
+          "接下来的数字是无量纲教学时间，暂时固定公共控制，专门看分发差异。",
+          "We use dimensionless teaching units and hold the common control fixed to isolate distribution effects."
+        ],
+        [
+          "真实设计要让副本路径也跟着工艺、地址和工作条件一起变化。",
+          "In a real design, let the replica path vary with process, address and operating conditions too."
+        ]
+      ]
+    },
+    {
+      "title": "把公共波形追到局部引脚",
+      "kind": "readpath",
+      "formula": "WL skew = 130 − 118 = 12 u",
+      "steps": [
+        "控制器发出字线请求",
+        "近端先开通",
+        "远端再晚十二"
+      ],
+      "lines": [
+        [
+          "以时钟上升沿为零点，下降沿在一百，控制器到一百一十二发出字线使能。",
+          "Set the rising clock edge to zero. The clock falls at 100 and the controller issues wordline enable at 112."
+        ],
+        [
+          "过了门控、驱动和金属连线，近端单元的字线到一百一十八才开。",
+          "After gating, driving and interconnect, the near cell sees an active wordline at 118."
+        ],
+        [
+          "远端到一百三十才开，从公共控制起算，两条分发延迟分别是六和十八。",
+          "The far cell turns on at 130. The two delays from the common control are 6 and 18."
+        ],
+        [
+          "如果在控制器引脚放探针，就会把这十二个单位的差异整个漏掉。",
+          "Probing only the controller pin would hide all 12 units of skew."
+        ],
+        [
+          "再看下半张图，控制器在一百七十一发出感放使能，近端收到时是一百七十五。",
+          "Below, sense enable leaves the controller at 171 and reaches the near amplifier at 175."
+        ],
+        [
+          "远端收到时是一百八十一。感放开得晚一些，能不能正好补偿字线的迟到？",
+          "It reaches the far amplifier at 181. Can that later enable fully offset the wordline delay?"
+        ],
+        [
+          "还缺一项测量，就是数据究竟什么时候在感放的输入端准备好。",
+          "One measurement is still missing. When is the data ready at the amplifier input?"
+        ]
+      ]
+    },
+    {
+      "title": "感放需要多大的输入差分",
+      "kind": "diff",
+      "formula": "Mᵥ = ΔV signed − ΔV required",
+      "steps": [
+        "从正确极性起算",
+        "在感放端测差分",
+        "门限与条件绑定"
+      ],
+      "lines": [
+        [
+          "读零时如果左位线下降，就拿右侧电压减去左侧电压，定义为正向差分。",
+          "For a zero with the left bitline falling, define the signed differential as right minus left."
+        ],
+        [
+          "读一时把顺序倒过来。直接取绝对值，会把方向完全相反的错误也判成通过。",
+          "Reverse the subtraction for a one. Absolute value would let a large wrong-way signal pass."
+        ],
+        [
+          "取样点放在列选择器之后，才能计入开关电阻、寄生电容和电荷分享。",
+          "Sample after the column mux to include switch resistance, parasitic capacitance and charge sharing."
+        ],
+        [
+          "图上把需要的差分定为一，曲线只表示相对大小，一并不代表一伏。",
+          "The required differential is normalized to one. The vertical scale is relative, not volts."
+        ],
+        [
+          "实际门限要在指定共模、输入斜率和再生时限下，扫感放失调和噪声。",
+          "To find a real threshold, sweep offset and noise at the intended common mode, input slew and resolve time."
+        ],
+        [
+          "在这个例子里，近端一百四十五达标，远端一百六十一才达标，相差十六。",
+          "Here the near signal reaches threshold at 145 and the far signal at 161, a gap of 16."
+        ],
+        [
+          "如果有耦合尖峰，要确认差分在判决窗口里持续合格，不能只认第一次越线。",
+          "With coupling spikes, check that the signal stays valid during sensing. A first crossing can mislead."
+        ]
+      ]
+    },
+    {
+      "title": "算清过早开启的风险",
+      "kind": "readbudget",
+      "formula": "M = tSAE − tready − 4 − 2",
+      "steps": [
+        "先算原始间隔",
+        "扣除建立和不确定性",
+        "比较净裕量"
+      ],
+      "lines": [
+        [
+          "现在从本地感放启动时刻，减掉本地差分就绪时刻，先看原始间隔。",
+          "Subtract local data readiness from local sense enable to find the gross gap."
+        ],
+        [
+          "近端是一百七十五减一百四十五，得到三十。远端同样算，只有二十。",
+          "Near gives 175 minus 145, or 30. Far gives only 20."
+        ],
+        [
+          "作为教学假设，感放需要四个单位的建立时间，再预留两个单位的不确定性。",
+          "For illustration, allow four units of setup time and two more for uncertainty."
+        ],
+        [
+          "扣掉这六个单位，近端还剩二十四，远端只剩十四，这才是可用的提前量。",
+          "After deducting six, the enable could move earlier by 24 units near and 14 far."
+        ],
+        [
+          "为什么差十个单位？数据慢了十六，使能只慢了六，两个变化方向相同。",
+          "Why a ten-unit difference? Data is 16 later, while enable is only 6 later."
+        ],
+        [
+          "作差以后，六个单位得到抵消，另十个单位直接消耗原来的读裕量。",
+          "Six units cancel in the subtraction. The remaining ten come directly out of the read margin."
+        ],
+        [
+          "建预算时，若门限已含某项失调，就要避免在额外不确定性里重复扣除。",
+          "If the threshold already covers an offset, avoid deducting the same effect again as uncertainty."
+        ]
+      ]
+    },
+    {
+      "title": "再生和输出也要占时间",
+      "kind": "deadline",
+      "formula": "167 ≤ tSAE,F ≤ 186",
+      "steps": [
+        "下界由差分决定",
+        "上界由输出决定",
+        "两边同时留量"
+      ],
+      "lines": [
+        [
+          "感放开得越晚，输入差分可能越大，但留给输出翻转和驱动负载的时间越少。",
+          "Enabling later can build a larger input signal, but leaves less time to drive the output load."
+        ],
+        [
+          "约定输出截止是一百九十八，近端一百八十五有效，远端一百九十三有效。",
+          "With an output deadline of 198, the near output is valid at 185 and the far output at 193."
+        ],
+        [
+          "所以近端还能晚十三，远端只能晚五。刚才算的十四并不能随意拿来延后使能。",
+          "Near has 13 units of late slack and far has only 5. The earlier 14 is not a budget for delaying enable."
+        ],
+        [
+          "远端从使能到有效输出花了十二，暂时假定这个时间不随使能位置变化。",
+          "Far needs 12 units from enable to valid output. For this exercise we hold that interval fixed."
+        ],
+        [
+          "最晚允许时刻是一百九十八减十二，最早则是一百六十一加六。",
+          "The latest allowed enable is 198 minus 12. The earliest is 161 plus 6."
+        ],
+        [
+          "在一百六十七到一百八十六之间，才同时满足这两个约束。",
+          "Only the interval from 167 through 186 satisfies both bounds."
+        ],
+        [
+          "实际再生速度随初始差分变化，调完使能，必须重新测一次输出。",
+          "Real regeneration depends on the initial differential. Measure output timing again after moving enable."
+        ]
+      ]
+    },
+    {
+      "title": "练习，数据再慢十五会怎样",
+      "kind": "failread",
+      "formula": "181 − 176 − 6 = −1 u",
+      "steps": [
+        "数据就绪推迟十五",
+        "原来使能过早",
+        "尝试修复再验收"
+      ],
+      "lines": [
+        [
+          "暂停想一想。只让远端数据再慢十五个单位，控制不变，先坏的是哪条约束？",
+          "Pause here. If only far data arrives 15 units later, which constraint fails first?"
+        ],
+        [
+          "差分就绪变成一百七十六，加六之后，最早安全使能已经到了一百八十二。",
+          "Data is now ready at 176. Add six and the earliest safe enable moves to 182."
+        ],
+        [
+          "原使能仍在一百八十一，提前裕量变为负一，说明这组预算没有满足。",
+          "Enable is still at 181. Early margin is minus one, so the budget is violated."
+        ],
+        [
+          "这表明有判错风险，具体读出的值还要用瞬态仿真和失配样本确认。",
+          "That flags a risk. Use transient simulation and mismatch samples to determine actual outcomes."
+        ],
+        [
+          "若局部使能能单独后调三，移到一百八十四，早侧就能留下两个单位。",
+          "If local enable alone could move three units later to 184, early margin would recover to two."
+        ],
+        [
+          "保持输出路径十二不变，输出到一百九十六才有效，晚侧也只剩两个单位。",
+          "With the same 12-unit output path, data would arrive at 196, leaving two on the late side too."
+        ],
+        [
+          "如果动的是公共延迟链，别忘了它还影响写驱动和预充。下面就来看写。",
+          "Changing the shared delay chain also affects write drive and precharge. Let us examine writes next."
+        ]
+      ]
+    }
+  ]
+}

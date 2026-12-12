@@ -1,0 +1,374 @@
+{
+  "title": "如何测量单元的稳定性",
+  "en": "Measuring cell stability and writeability",
+  "sources": [
+    "Grossar et al. · 静态噪声容限、N 曲线与写翻转点 https://lirias.kuleuven.be/server/api/core/bitstreams/b678ddf6-09eb-46e7-a73d-8c876310fadb/content",
+    "Purdue ECE 559 · 两叶内接正方形法 https://engineering.purdue.edu/~vlsi/ECE559_Fall09/HW/HW6_Solution.pdf#page=6",
+    "Dong, Li & Huang · SRAM Dynamic Stability: Theory, Variability and Analysis https://www.cecs.uci.edu/~papers/iccad08/PDFs/Papers/05C.1.pdf",
+    "UC Berkeley EECS-2007-74 · 保持电压与待机漏电 https://www2.eecs.berkeley.edu/Pubs/TechRpts/2007/EECS-2007-74.html"
+  ],
+  "scenes": [
+    {
+      "title": "从直流扫描得到蝴蝶曲线",
+      "kind": "butterfly",
+      "focus": "hold",
+      "formula": "Q = f(QB)  ·  QB = g(Q)",
+      "steps": [
+        "明确定义偏置",
+        "分别扫两侧特性",
+        "交换一侧坐标轴"
+      ],
+      "lines": [
+        [
+          "单元能正常读一次，离知道它能承受多大干扰还有距离，先从直流测试开始。",
+          "One successful read tells us little about disturbance tolerance. Start with a DC test."
+        ],
+        [
+          "固定器件模型、电源和温度，先关掉字线，注明两根位线各自的偏置。",
+          "Fix the device models, supply and temperature. Hold the wordline low and record both bitline biases."
+        ],
+        [
+          "在测试电路里断开反馈的信号连接，保留各侧访问管和原来的直流负载。",
+          "Break the feedback signal paths in the testbench, retaining the access devices and DC loads."
+        ],
+        [
+          "把一侧反相器的输入从零慢慢扫到电源电压，记录每个输入对应的输出。",
+          "Sweep one inverter input from ground to the supply and record its output at each step."
+        ],
+        [
+          "对另一侧重复扫描，尤其有器件失配时，不能直接复制第一次的结果。",
+          "Repeat on the other side. With mismatch in particular, do not reuse the first transfer curve."
+        ],
+        [
+          "横轴统一表示左节点电压，纵轴统一表示右节点电压，所以一组数据要交换坐标。",
+          "Use left-node voltage on the horizontal axis and right-node voltage on the vertical. Swap one curve's axes."
+        ],
+        [
+          "叠起来的两条曲线像蝴蝶的翅膀，交点是重新闭合反馈后可能的平衡状态。",
+          "The curves form two butterfly wings. Their intersections are equilibria after restoring feedback."
+        ],
+        [
+          "正常双稳态下，两端交点对应存零和存一，中间交点附近的状态容易失稳。",
+          "In normal bistable operation, the outer intersections store zero and one. The middle one is unstable."
+        ]
+      ]
+    },
+    {
+      "title": "量出保持和读取的噪声容限",
+      "kind": "butterfly",
+      "focus": "read",
+      "formula": "SNM = min(s₀, s₁)",
+      "steps": [
+        "两叶各找最大方形",
+        "取较小的边长",
+        "改为读偏置重测"
+      ],
+      "lines": [
+        [
+          "两条曲线之间的空间能给出一个抗干扰指标，叫静态噪声容限。",
+          "The space between the curves gives a disturbance metric called static noise margin, or SNM."
+        ],
+        [
+          "先把两根坐标轴的电压刻度设成一样，再分别在两片叶子里放正方形。",
+          "Use equal voltage scales on both axes and fit a square into each lobe."
+        ],
+        [
+          "让正方形的边平行于坐标轴，每一侧都找能完全放进去的最大边长。",
+          "Keep the sides parallel to the axes and find the largest square that fits entirely inside each lobe."
+        ],
+        [
+          "例如两边分别能容下一百八十和一百四十毫伏，报告较小的一百四十毫伏。",
+          "If the two side lengths are 180 and 140 millivolts, report the smaller value of 140 millivolts."
+        ],
+        [
+          "这项结果对应关字线时的保持能力，要测读稳定性，就换一套偏置再扫描。",
+          "That result describes hold stability with the wordline off. Change the bias and repeat for read stability."
+        ],
+        [
+          "常见静态读测试把两根位线钳在高电平并打开字线，让低节点持续承受抬升。",
+          "A common static read test clamps both bitlines high with the wordline on, stressing the low node continuously."
+        ],
+        [
+          "读偏置下较弱的一叶可能明显缩小，比较设计时必须把两套偏置分别列出来。",
+          "The weaker lobe may shrink considerably under read bias. Report hold and read conditions separately."
+        ],
+        [
+          "真实位线会放电，字线也有脉宽，所以这个静态数值不能直接换算成读错概率。",
+          "Real bitlines discharge and wordline pulses end. This static value alone does not give a read error rate."
+        ]
+      ]
+    },
+    {
+      "title": "写翻转点和电流曲线量的是什么",
+      "kind": "table",
+      "focus": "write",
+      "formula": "Vtrip 越高，所需位线下摆越小",
+      "steps": [
+        "定义写入初态",
+        "向下扫描低位线",
+        "区分电压和电流"
+      ],
+      "table": [
+        [
+          "测试",
+          "扫描对象",
+          "提取量"
+        ],
+        [
+          "写翻转点",
+          "被拉低的位线",
+          "翻转时电压"
+        ],
+        [
+          "写所需摆幅",
+          "同一次扫描",
+          "电源减翻转点"
+        ],
+        [
+          "读偏置 N 曲线",
+          "内部低节点",
+          "外加电流"
+        ]
+      ],
+      "lines": [
+        [
+          "接下来换个问题，左节点原来存一，左位线究竟要拉到多低才能写零？",
+          "If the left node initially holds one, how low must its bitline go to write a zero?"
+        ],
+        [
+          "这次恢复交叉反馈，打开字线，右位线保持高电平，左位线从电源电压往下扫。",
+          "Restore feedback and enable the wordline. Keep the right bitline high and sweep the left down from supply."
+        ],
+        [
+          "沿原来状态逐步跟踪，左节点跳到低电平时，记录此刻的左位线电压。",
+          "Follow the original state step by step. When the left node jumps low, record the left bitline voltage."
+        ],
+        [
+          "按这个定义，翻转点越高，位线只需下降更小的幅度就能改写。",
+          "With this definition, a higher trip voltage means a smaller bitline drop is needed to write."
+        ],
+        [
+          "如果改报电源电压减去翻转点，指标优劣的方向也就跟着反过来。",
+          "Reporting the supply minus the trip voltage reverses which direction is better."
+        ],
+        [
+          "还可以保持读偏置，用外加电压源慢慢抬高存零的内部节点，同时记录注入电流。",
+          "Alternatively, under read bias, sweep the low storage node upward with a voltage source and record injected current."
+        ],
+        [
+          "得到的曲线常像字母 N，零电流交点给出平衡位置，峰值还能反映电流抗扰能力。",
+          "The curve often resembles an N. Zero crossings locate equilibria, while peak current characterizes current tolerance."
+        ],
+        [
+          "这几种结果的测试端口和单位各不相同，引用写裕量时务必附上定义。",
+          "These metrics differ in test terminal and unit. Always specify the definition when quoting write margin."
+        ]
+      ]
+    },
+    {
+      "title": "用真实时间窗判断是否写成功",
+      "kind": "plot",
+      "focus": "write",
+      "formula": "通过条件 = 撤去激励后保持并重读正确",
+      "steps": [
+        "写入相反初值",
+        "缩短写入脉冲",
+        "判稳态并重读"
+      ],
+      "plot": {
+        "x": "时间",
+        "y": "左节点归一化电压",
+        "curves": [
+          [
+            "长脉冲写入",
+            [
+              1,
+              1,
+              0.95,
+              0.69,
+              0.49,
+              0.22,
+              0.07,
+              0.02,
+              0,
+              0,
+              0
+            ]
+          ],
+          [
+            "短脉冲回翻",
+            [
+              1,
+              1,
+              0.95,
+              0.69,
+              0.49,
+              0.45,
+              0.55,
+              0.84,
+              0.98,
+              1,
+              1
+            ]
+          ]
+        ]
+      },
+      "lines": [
+        [
+          "看这两条示意轨迹，左节点都短暂低于半电源电压，最后却只有一条写成了零。",
+          "Both illustrative traces dip below half supply, yet only one ends up storing zero."
+        ],
+        [
+          "要复现实验，先写入相反的初值并读回确认，再施加目标数据和写入脉冲。",
+          "To reproduce the test, write and verify the opposite state first, then apply the target data and write pulse."
+        ],
+        [
+          "给位线驱动器加上合理输出电阻，给字线设置有限边沿，记录单元端实际波形。",
+          "Model driver resistance and finite wordline edges, then record actual waveforms at the cell."
+        ],
+        [
+          "先固定数据建立时间和位线驱动持续时间，只改变字线的有效脉宽。",
+          "Fix data setup and bitline drive duration first. Vary only the active wordline pulse width."
+        ],
+        [
+          "撤掉写驱动并关闭字线后，给反馈留出恢复时间，再检查两个节点是否互补。",
+          "After releasing drive and closing the wordline, allow recovery time and check that the nodes are complementary."
+        ],
+        [
+          "随后再读一次，要求输出正确，读完内部状态也不能被这次访问破坏。",
+          "Then read once more. Require correct output and an intact internal state after the read."
+        ],
+        [
+          "脉冲变短可能使节点只走到一半就回翻，用第一次穿越中点判成功会过于乐观。",
+          "A short pulse may let the node rebound partway through. The first midpoint crossing can be misleading."
+        ],
+        [
+          "临界脉宽取决于这些激励条件，换成更慢的位线，先前的答案也可能改变。",
+          "Critical pulse width depends on these stimuli. Slower bitlines can change the result."
+        ]
+      ]
+    },
+    {
+      "title": "休眠时电源到底能降多低",
+      "kind": "flow",
+      "focus": "hold",
+      "formula": "Pstandby = Vret × Ileak",
+      "steps": [
+        "写好已知背景",
+        "降压保持并测漏电",
+        "恢复供电再核对"
+      ],
+      "lines": [
+        [
+          "存储器长时间不工作时，可以考虑降低阵列电源，用更小的漏电功耗保存数据。",
+          "During long idle periods, lowering the array supply can reduce leakage power while retaining data."
+        ],
+        [
+          "测试时先写入已知背景，关掉访问通路，按设定的斜率把电压降到候选值。",
+          "Write a known pattern, disable access and ramp the supply down to the candidate voltage at a defined rate."
+        ],
+        [
+          "保持指定时长，等充放电电流消退后，再对电源电流取平均。",
+          "Hold for a specified duration. Average the supply current after charging transients settle."
+        ],
+        [
+          "单电源情况下，待机功耗约等于保持电压乘平均漏电流，多电源则要分别计入。",
+          "For one rail, standby power is retention voltage times average leakage current. Account for every rail if there are several."
+        ],
+        [
+          "按规定恢复电源，等外围和内部节点都稳定下来，再逐地址读回核对。",
+          "Restore power as specified, let the periphery and internal nodes settle, then read back every address."
+        ],
+        [
+          "逐步降低候选电压，重复互补数据背景，就能找到这套条件下的保持边界。",
+          "Step the candidate voltage down and repeat with complementary patterns to locate the retention boundary."
+        ],
+        [
+          "这个边界只回答数据能否保存，正常工作还要满足读出、写入和速度要求。",
+          "This boundary addresses retention only. Active operation also requires successful reads, writes and timing."
+        ],
+        [
+          "最后还要算唤醒时间和进出休眠的能量，空闲太短时，降压反而可能更耗电。",
+          "Include wake-up time and transition energy. A short idle interval can make voltage reduction cost more energy."
+        ]
+      ]
+    },
+    {
+      "title": "练习：缩小临界写脉宽的范围",
+      "kind": "table",
+      "focus": "write",
+      "formula": "70 ps < Tcrit ≤ 75 ps",
+      "steps": [
+        "先找失败和通过点",
+        "用中点缩小区间",
+        "用通过端留余量"
+      ],
+      "table": [
+        [
+          "试验",
+          "脉宽示例",
+          "重读结果"
+        ],
+        [
+          "起始下界",
+          "60 ps",
+          "失败"
+        ],
+        [
+          "起始上界",
+          "100 ps",
+          "通过"
+        ],
+        [
+          "第一次",
+          "80 ps",
+          "通过"
+        ],
+        [
+          "第二次",
+          "70 ps",
+          "失败"
+        ],
+        [
+          "第三次",
+          "75 ps",
+          "通过"
+        ]
+      ],
+      "lines": [
+        [
+          "最后做一道搜索练习，假设粗扫已经确认，在这段范围内脉冲越长越容易通过。",
+          "For this exercise, assume a coarse sweep has confirmed monotonic success with increasing pulse width."
+        ],
+        [
+          "每次试验都恢复相同的初值和器件样本，六十皮秒写失败，一百皮秒写成功。",
+          "Restore the same initial state and device sample each time. A 60-picosecond pulse fails and a 100-picosecond pulse passes."
+        ],
+        [
+          "取两个端点的中间值八十皮秒，假设重读正确，就把通过端降到八十。",
+          "Test the midpoint, 80 picoseconds. A correct readback moves the passing bound down to 80."
+        ],
+        [
+          "接下来七十皮秒失败，说明临界值还得更大，再试七十五皮秒，结果通过。",
+          "A 70-picosecond test fails, so the threshold is higher. The next test at 75 passes."
+        ],
+        [
+          "现在能说的结论是，临界脉宽大于七十皮秒，并且不超过七十五皮秒。",
+          "The critical width is greater than 70 picoseconds and no more than 75 picoseconds."
+        ],
+        [
+          "要给这一个样本估算保守需求，应该用通过端，再判断是否需要继续细分。",
+          "Use the passing bound as a conservative requirement for this sample, then decide whether to refine it."
+        ],
+        [
+          "如果长脉冲反而又失败，先检查写驱动撤除和字线重叠，别继续盲目二分。",
+          "If a longer pulse fails again, inspect drive release and wordline overlap before continuing bisection."
+        ],
+        [
+          "这些数字只为演练搜索，设计验收还要交换写入方向，再扫电压、温度和器件失配。",
+          "These numbers illustrate the search. Design validation must cover both write directions, supply, temperature and mismatch."
+        ]
+      ]
+    }
+  ]
+}

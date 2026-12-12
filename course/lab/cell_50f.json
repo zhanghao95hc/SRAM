@@ -1,0 +1,9 @@
+{
+  "load_fF": 50,
+  "read_peak_Q_mV": 139.85,
+  "t_to_100mV_ps": 65,
+  "diff_at_920ps_mV": 160.78,
+  "Q_at_3p6ns_V": 1.0,
+  "BL_minus_BR_at_4p22ns_mV": 160.78,
+  "Q_at_5ns_V": 1.0
+}

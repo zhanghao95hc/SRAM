@@ -1,0 +1,331 @@
+{
+  "title": "存储器测试、修复与纠错",
+  "en": "Memory testing, repair and error correction",
+  "sources": [
+    "https://onlinedocs.microchip.com/oxy/GUID-CC542DC7-9EE1-4C9E-8355-9E4DAC3D8704-en-US-4/GUID-E50F2012-AB0B-445B-BE32-3BC4A5A44E50.html",
+    "https://ww1.microchip.com/downloads/en/AppNotes/00001799A.pdf",
+    "https://iris.polito.it/bitstream/11583/1397450/1/2002-IEEEReliability-OnlineBISTR-Ram.pdf",
+    "https://pages.cs.wisc.edu/~sinclair/courses/cs552/spring2022/handouts/lecture/cs552-spring22-lec10_Memory.pdf#page=52",
+    "https://cfaed.tu-dresden.de/files/user/akumar/pdf/fpl2014d.pdf",
+    "study/results/study_256x32_mux4_spares.v"
+  ],
+  "scenes": [
+    {
+      "title": "测试序列如何暴露故障",
+      "kind": "table",
+      "focus": "read",
+      "formula": "激发故障 → 保留差异 → 读出差异",
+      "steps": [
+        "先写相反值",
+        "制造特定翻转",
+        "扰动并观察邻位"
+      ],
+      "lines": [
+        [
+          "如果上电后只读一遍全零背景，卡在零的单元也会表现得完全正常。",
+          "If we only read a zero background at startup, a cell stuck at zero will look perfectly healthy."
+        ],
+        [
+          "要找固定故障，分别写入零和一，再读回与期望值逐位比较。",
+          "To find stuck-at faults, write both zero and one, then compare each bit against its expected value."
+        ],
+        [
+          "如果只有从零写一时失败，反向写入正常，还要考虑单向转换故障。",
+          "If only the zero-to-one write fails, consider a unidirectional transition fault."
+        ],
+        [
+          "另一个可能性是地址别名，两个逻辑地址被译码到了同一个位置。",
+          "Address aliasing can also occur when two logical addresses decode to the same location."
+        ],
+        [
+          "给这两个地址依次写入不同数据，再读第一个，就能观察到后写的影响。",
+          "Write different values to the two addresses, then read the first to reveal the effect of the second write."
+        ],
+        [
+          "耦合故障更隐蔽，翻转一个单元，可能让另一个本来稳定的单元出错。",
+          "Coupling faults are subtler. Toggling one cell may corrupt a different, previously stable cell."
+        ],
+        [
+          "测试时先设好受害单元的值，执行干扰操作，再去检查它有没有变化。",
+          "Initialize the victim, apply the disturbing operation, then check whether the victim changed."
+        ]
+      ],
+      "table": [
+        [
+          "故障",
+          "激励",
+          "观察点"
+        ],
+        [
+          "固定为零",
+          "写一",
+          "读回零"
+        ],
+        [
+          "上跳失败",
+          "先零后写一",
+          "仍为零"
+        ],
+        [
+          "地址别名",
+          "两址写相反值",
+          "首址被改"
+        ],
+        [
+          "单元耦合",
+          "翻转干扰位",
+          "受害位变化"
+        ]
+      ]
+    },
+    {
+      "title": "六趟走完 March C−",
+      "kind": "march",
+      "focus": "read",
+      "formula": "N × (1 + 2 + 2 + 2 + 2 + 1) = 10N",
+      "steps": [
+        "先把每位写零",
+        "升序与降序各两趟",
+        "最后读零核验"
+      ],
+      "lines": [
+        [
+          "用四个一位地址演示六趟扫描，第一趟把地址零到三全部写零。",
+          "Use four one-bit addresses for six passes of March C-minus. First, write zero to addresses zero through three."
+        ],
+        [
+          "第二趟从低往高，在每个地址先读零再写一，做完这一对操作才换地址。",
+          "On the second pass, go upward. Read zero and write one at each address before advancing."
+        ],
+        [
+          "第三趟仍从低往高，先读一再写零，整趟做完应当回到全零。",
+          "On the third pass, go upward again. Read one and write zero. The array should return to all zeros."
+        ],
+        [
+          "若二号地址不能从零变成一，第三趟读到这里就会第一次报错。",
+          "If address two cannot rise from zero to one, its first mismatch appears on the third pass."
+        ],
+        [
+          "第四和第五趟从最高地址倒着走，分别重复读零写一和读一写零。",
+          "Passes four and five go downward, repeating read-zero write-one, then read-one write-zero."
+        ],
+        [
+          "倒过来走，会交换两个地址被操作的先后关系，有助于暴露方向相关的耦合。",
+          "Reversing the order swaps which address is touched first, exposing direction-dependent coupling."
+        ],
+        [
+          "最后一趟逐址读零，四个地址一共四十次操作，原先的数据已被覆盖。",
+          "Finally read zero everywhere. Four addresses take forty operations, overwriting the original contents."
+        ]
+      ]
+    },
+    {
+      "title": "把算法做成片上自测试",
+      "kind": "flow",
+      "focus": "read",
+      "formula": "MBIST = 序列控制 + 激励 + 比较",
+      "steps": [
+        "接管测试端口",
+        "对齐读出与期望",
+        "保存失效位图"
+      ],
+      "lines": [
+        [
+          "片上存储器自测试可以用状态机记录当前趟次，用计数器生成正反向地址。",
+          "An MBIST controller can track the pass with a state machine and generate addresses with an up-down counter."
+        ],
+        [
+          "先让正常访问停下来，取得端口控制权，再切换到约定的测试时钟。",
+          "Quiesce normal traffic, take ownership of the port, then switch to the specified test clock."
+        ],
+        [
+          "读请求发出后数据可能隔拍才回来，期望值、地址和有效标志都要同步延迟。",
+          "Read data may arrive later. Delay the expected data, address and valid flag to match it."
+        ],
+        [
+          "否则比较器会把上一次的读数算到下一个地址上，整张故障图都会错位。",
+          "Otherwise the comparator may attribute an earlier result to the next address, shifting the failure map."
+        ],
+        [
+          "每个地址若有三十二位，只写全零和全一，很难覆盖同一字内的某些耦合。",
+          "With 32 bits per word, all-zero and all-one patterns can miss some coupling inside a word."
+        ],
+        [
+          "再加入交替位、反相背景与掩码写，按实际故障模型评估新增覆盖。",
+          "Add alternating bits, complementary backgrounds and masked writes. Evaluate coverage against the fault model."
+        ],
+        [
+          "保留首个失败地址、位号、期望值和实测值，做修复还需要更完整的分布。",
+          "Log the first failing address, bit, expected value and result. Repair may need a fuller fault map."
+        ]
+      ]
+    },
+    {
+      "title": "一条备行和一条备列怎样分配",
+      "kind": "table",
+      "focus": "read",
+      "formula": "BIRA 选资源，BISR 执行修复",
+      "steps": [
+        "把位图转到物理坐标",
+        "先覆盖两个同行故障",
+        "装载映射并重测"
+      ],
+      "lines": [
+        [
+          "来看三个坏点，第二行第三列、第二行第七列，还有第五行第七列。",
+          "Consider three faults at row two column three, row two column seven, and row five column seven."
+        ],
+        [
+          "手上只有一条备行和一条备列，先换掉第五行，会留下什么问题？",
+          "With just one spare row and one spare column, what goes wrong if we replace row five first?"
+        ],
+        [
+          "第二行仍然横跨两个坏列，一条备列不够，明明可修的芯片反而被判废。",
+          "Row two still has two bad columns. One spare column cannot cover both, rejecting a repairable die."
+        ],
+        [
+          "正确的一种分配是先换第二行，再换第七列，三个坏点就都被覆盖了。",
+          "One valid allocation replaces row two and column seven, covering all three faults."
+        ],
+        [
+          "内建冗余分析负责寻找这样的分配，还要考虑备线所在的分区和可达范围。",
+          "Built-in redundancy analysis finds such allocations, subject to spare locality and reachability."
+        ],
+        [
+          "自修复逻辑装载替换映射后，再跑一次测试，确认备线和重定向也能工作。",
+          "After built-in self-repair loads the map, rerun the test to check the spares and redirection."
+        ],
+        [
+          "项目示例暴露了备用列写使能，完整的透明修复还需要地址映射与控制逻辑。",
+          "Our example exposes a spare write enable. Transparent repair also needs address mapping and control logic."
+        ]
+      ],
+      "table": [
+        [
+          "坏点",
+          "换第 2 行",
+          "换第 7 列"
+        ],
+        [
+          "R2 C3",
+          "覆盖",
+          "不覆盖"
+        ],
+        [
+          "R2 C7",
+          "覆盖",
+          "覆盖"
+        ],
+        [
+          "R5 C7",
+          "不覆盖",
+          "覆盖"
+        ]
+      ]
+    },
+    {
+      "title": "四位数据如何纠一检二",
+      "kind": "ecc",
+      "focus": "read",
+      "formula": "Hamming (7,4) + 总校验 = (8,4)",
+      "steps": [
+        "校验位在一二四",
+        "综合征定位单错",
+        "总奇偶区分双错"
+      ],
+      "lines": [
+        [
+          "把四个数据位放在第三、第五、第六和第七位，第一、第二和第四位用来校验。",
+          "Put data at positions three, five, six and seven. Reserve positions one, two and four for parity."
+        ],
+        [
+          "位置号写成二进制，最低位为一的位置，都参加第一组偶校验。",
+          "Write the indices in binary. Every position with a one in the low bit joins parity group one."
+        ],
+        [
+          "同理安排另外两组，把第八位留给全码字偶校验，下面假设最多错两位。",
+          "Use the other two index bits for two more groups. Bit eight gives overall even parity. Assume at most two errors."
+        ],
+        [
+          "假如第五位翻转，第一和第四组校验失败，综合征按高位在前读成一零一。",
+          "If bit five flips, checks one and four fail. The syndrome reads one-zero-one, high bit first."
+        ],
+        [
+          "此时总校验也出错，所以能定位并翻回第五位，恢复正确数据。",
+          "Overall parity also fails, so the decoder can locate and flip back bit five to recover the data."
+        ],
+        [
+          "综合征为零而总校验失败时，错误只在第八位，原来的数据仍然正确。",
+          "A zero syndrome with failed overall parity points to bit eight alone. The original data is intact."
+        ],
+        [
+          "如果综合征非零但总校验通过，应报告双错，盲目翻转反而会再添一错。",
+          "A nonzero syndrome with good overall parity indicates two errors. Flipping another bit would add an error."
+        ]
+      ]
+    },
+    {
+      "title": "相邻两位翻转，如何救回数据",
+      "kind": "table",
+      "focus": "read",
+      "formula": "两个码字各错一位，分别纠正",
+      "steps": [
+        "定位同一次扰动",
+        "按码字拆分错误",
+        "巡检写回并防止冲突"
+      ],
+      "lines": [
+        [
+          "最后考虑一次粒子扰动，它可能同时改变相邻两个单元存储的值。",
+          "A single particle strike can upset two adjacent storage cells at once."
+        ],
+        [
+          "若它们恰好属于同一个纠错码字，刚才的编码能检测到，却无法保证恢复。",
+          "If both belong to one codeword, our code detects the error but cannot guarantee recovery."
+        ],
+        [
+          "现在让相邻物理列轮流存放甲、乙两个码字的位，结果会怎样？",
+          "What if adjacent physical columns alternate between bits of codewords A and B?"
+        ],
+        [
+          "这次相邻双翻转就拆成两个单错，各自都能纠正，这就是位交织的作用。",
+          "This adjacent double upset becomes two correctable single errors. That is the benefit of bit interleaving."
+        ],
+        [
+          "若扰动范围更大，或备用列改变了实际间距，就得重新检查物理映射。",
+          "For wider upsets or repairs that change spacing, check the physical mapping again."
+        ],
+        [
+          "读出时只纠正送往处理器的数据，阵列里的错误仍可能留到下次访问。",
+          "Correcting only the value sent to the processor may leave the original error in the array."
+        ],
+        [
+          "后台巡检可把纠正后的值写回，若中途发生正常写入，就要防止旧值覆盖新值。",
+          "Background scrubbing writes corrected data back. Guard against overwriting a newer application write."
+        ]
+      ],
+      "table": [
+        [
+          "两位翻转",
+          "按码字计数",
+          "处理"
+        ],
+        [
+          "甲、甲",
+          "甲错 2 位",
+          "报告双错"
+        ],
+        [
+          "甲、乙",
+          "各错 1 位",
+          "分别纠正"
+        ],
+        [
+          "巡检写回",
+          "重查并发写",
+          "保留新值"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,342 @@
+{
+  "title": "从一次错读理解静态存储器",
+  "en": "From a read error to an SRAM specification",
+  "sources": [
+    "MIT 6.004 · SRAM、DRAM 与片上缓存 https://ocw.mit.edu/courses/6-004-computation-structures-spring-2017/pages/c14/c14s1/",
+    "OpenRAM 行为模型 · 上升沿采样、写掩码与读输出 study/results/study_256x32_mux4.v",
+    "逻辑地址与物理行列映射 study/results/mux4_address_map.csv",
+    "读时序示意与测量口径 study/timing_diagrams.md"
+  ],
+  "scenes": [
+    {
+      "title": "为什么只有一个角落读错",
+      "kind": "array",
+      "focus": "read",
+      "formula": "读成功 = 判对数据 + 按时送达",
+      "steps": [
+        "同一条读命令",
+        "两个不同的位置",
+        "先找出错的环节"
+      ],
+      "lines": [
+        [
+          "假设你做了一块静态随机存取存储器，只有右上角的几个地址偶尔读错。",
+          "Imagine an SRAM that occasionally misreads just a few addresses in the upper right corner."
+        ],
+        [
+          "把同一份数据写到左下角，控制器给出一样的读命令，每次却都读对。",
+          "Write the same data in the lower left. The same read command works every time."
+        ],
+        [
+          "一个直觉是右上角的单元特别弱，可是还有另一种解释。",
+          "Weak cells in that corner are one possibility. But there is another explanation."
+        ],
+        [
+          "字线到得晚，位线上的电压差还没拉开，灵敏放大器就开始判决了。",
+          "The wordline may arrive late, so sensing starts before enough bitline differential develops."
+        ],
+        [
+          "即使放大器判对了，数据送到输出引脚太迟，外部也会采错。",
+          "Even a correct decision can be sampled incorrectly if it reaches the output pin too late."
+        ],
+        [
+          "这门课用一块小存储器串起单元、外围、控制和版图，逐层追查这些问题。",
+          "We will trace such faults through the cells, periphery, control and layout of a small memory."
+        ],
+        [
+          "再把波形变成时序库，讨论怎样验证、估计良率，最后交付给芯片团队。",
+          "We will turn waveforms into timing libraries, then cover verification, yield estimation and release."
+        ]
+      ]
+    },
+    {
+      "title": "静态、随机和易失各指什么",
+      "kind": "table",
+      "focus": "hold",
+      "formula": "“静态”指通电保持，无需周期刷新",
+      "steps": [
+        "比较存储机制",
+        "区分刷新与掉电",
+        "理解随机访问"
+      ],
+      "table": [
+        [
+          "存储元件",
+          "保存方式",
+          "周期刷新"
+        ],
+        [
+          "静态存储单元",
+          "反馈锁存",
+          "无需"
+        ],
+        [
+          "动态存储单元",
+          "电容电荷",
+          "需要"
+        ],
+        [
+          "静态触发器",
+          "反馈锁存",
+          "无需"
+        ]
+      ],
+      "lines": [
+        [
+          "高速缓存、处理器旁边的暂存区和片上队列，都常用静态存储器。",
+          "Caches, processor scratchpads and on-chip queues often use SRAM."
+        ],
+        [
+          "这里的静态，是说供电正常且干扰足够小时，反馈电路能一直维持信息。",
+          "Static means feedback maintains the bit while power is valid and disturbances stay small."
+        ],
+        [
+          "典型的动态存储单元靠电容上的电荷记忆，电荷会漏走，所以需要定期刷新。",
+          "A typical DRAM bit stores charge on a capacitor. Leakage makes periodic refresh necessary."
+        ],
+        [
+          "静态单元免去了刷新，仍然会漏电，彻底掉电以后也不能保证原来的状态。",
+          "SRAM needs no refresh, but it still leaks current and cannot guarantee retention after power loss."
+        ],
+        [
+          "静态触发器也能保存一位，不过大阵列能让很多单元共用读写电路。",
+          "A static flip-flop also stores one bit. Large arrays share access circuits across many cells."
+        ],
+        [
+          "随机存取表示可以直接给出目标地址，不用依次读完前面的内容。",
+          "Random access lets you supply an address directly without reading all preceding entries."
+        ],
+        [
+          "地址可以任意选，内部的信号却要沿着金属线传播，各处延迟仍然有差别。",
+          "Addresses are freely selectable, yet propagation along metal wires still varies by location."
+        ]
+      ]
+    },
+    {
+      "title": "把一千零二十四字节拆成行和列",
+      "kind": "table",
+      "focus": "array",
+      "formula": "256 × 32 bit = 8,192 bit = 1 KiB",
+      "steps": [
+        "容量按位计数",
+        "地址按字选择",
+        "每行放四个字"
+      ],
+      "table": [
+        [
+          "组织参数",
+          "取值",
+          "含义"
+        ],
+        [
+          "逻辑深度",
+          "256",
+          "可寻址字数"
+        ],
+        [
+          "字宽",
+          "32 位",
+          "一次读出"
+        ],
+        [
+          "每行字数",
+          "4",
+          "四选一"
+        ],
+        [
+          "核心阵列",
+          "64 × 128",
+          "纯数据位"
+        ]
+      ],
+      "lines": [
+        [
+          "设定一个具体规格，存储器有二百五十六个字，每个字三十二位。",
+          "Our example stores 256 words of 32 bits each."
+        ],
+        [
+          "两项相乘是八千一百九十二个数据位，每八位一字节，容量正好一千零二十四字节。",
+          "That is 8,192 data bits, or exactly 1,024 bytes at eight bits per byte."
+        ],
+        [
+          "这个宏的地址按字编号，从零到二百五十五，所以地址引脚需要八根。",
+          "Word addresses run from 0 to 255, requiring eight address pins."
+        ],
+        [
+          "如果处理器按字节编址，对齐访问时，最低两位表示字内的字节位置。",
+          "On a byte-addressed processor, the two low bits specify the byte offset in an aligned word."
+        ],
+        [
+          "接到存储器前，还要扣除基地址，再把字节偏移换成对应的字地址。",
+          "Subtract the base address and convert the byte offset into a word address before accessing the macro."
+        ],
+        [
+          "现在把四个字放在同一物理行里，二百五十六个字只需要六十四行。",
+          "With four words per physical row, 256 words occupy just 64 rows."
+        ],
+        [
+          "一行容纳一百二十八个数据位，外围再选出其中三十二位送往输出。",
+          "Each row holds 128 data bits. The periphery selects 32 of them for output."
+        ],
+        [
+          "这里算的是有效数据，实际版图还要给复制列、边界单元和外围腾出位置。",
+          "This counts payload only. Replica columns, edge cells and peripheral circuits also need layout space."
+        ]
+      ]
+    },
+    {
+      "title": "一次同步访问有哪些约定",
+      "kind": "wave",
+      "focus": "read",
+      "formula": "csb = 0  ·  web = 1  →  READ",
+      "steps": [
+        "先看有效极性",
+        "上升沿采集请求",
+        "下降沿发起读写"
+      ],
+      "lines": [
+        [
+          "接下来按照仓库里生成的单端口行为模型，读一遍外部时序。",
+          "Let us read the interface timing in the single-port behavioral model generated in this repository."
+        ],
+        [
+          "单端口的意思是，同一个访问机会只能发出一个读请求或者一个写请求。",
+          "One access slot on this port accepts either a read request or a write request."
+        ],
+        [
+          "片选拉低才允许访问，此时写控制为低表示写入，为高表示读取。",
+          "Chip select must be low. With the chip selected, write control low means write and high means read."
+        ],
+        [
+          "在时钟上升沿，模型把地址、控制、输入数据和写掩码一起采样。",
+          "At the rising clock edge, the model samples the address, controls, input data and write mask."
+        ],
+        [
+          "真实电路还要在采样沿前后留出建立和保持时间，避免寄存器采错。",
+          "Real registers also need setup and hold time around the sampling edge for reliable capture."
+        ],
+        [
+          "到了下降沿，模型按刚才采到的请求更新存储内容，或安排读数据输出。",
+          "On the falling edge, the captured request updates memory or schedules a read output."
+        ],
+        [
+          "模型中有意留了一段输出未知的区间，验证时要选准比较数据的时刻。",
+          "The model deliberately marks the output unknown for a while. Choose the comparison time carefully."
+        ],
+        [
+          "代码里写死的延迟用于行为演示，实际引脚时序还得靠电路表征来确定。",
+          "Fixed model delays illustrate behavior. Circuit characterization must establish actual pin timing."
+        ]
+      ]
+    },
+    {
+      "title": "用一次局部写检查掩码方向",
+      "kind": "table",
+      "focus": "write",
+      "formula": "wmask[3:0] = 0101",
+      "steps": [
+        "明确字节顺序",
+        "只改使能的字节",
+        "读回整字核对"
+      ],
+      "table": [
+        [
+          "字节编号",
+          "旧值 → 输入",
+          "预期读回"
+        ],
+        [
+          "3 · 禁写",
+          "11 → AA",
+          "11"
+        ],
+        [
+          "2 · 使能",
+          "22 → BB",
+          "BB"
+        ],
+        [
+          "1 · 禁写",
+          "33 → CC",
+          "33"
+        ],
+        [
+          "0 · 使能",
+          "44 → DD",
+          "DD"
+        ]
+      ],
+      "lines": [
+        [
+          "三十二位数据分成四个字节，每个字节由一位写掩码单独控制。",
+          "The 32 data bits form four bytes, each controlled by its own write-mask bit."
+        ],
+        [
+          "表中每两个十六进制字符代表一个字节，最高字节排在最上面。",
+          "Each pair of hexadecimal digits denotes a byte. The most significant byte appears first."
+        ],
+        [
+          "先完整写入一组旧数据，再送入四个全都不同的新字节，方便发现接线错误。",
+          "Write the old word first, then present four distinct new bytes so wiring errors stand out."
+        ],
+        [
+          "掩码从高到低依次为零、一、零、一，模型规定一表示允许更新。",
+          "From high to low, the mask is zero, one, zero, one. A one enables an update in this model."
+        ],
+        [
+          "从编号零开始数，最低字节和第二号字节被改写，另外两个保留原值。",
+          "Counting from zero, bytes zero and two change. The other two keep their old values."
+        ],
+        [
+          "读回时要比较全部四个字节，只看被改写的两组，会漏掉意外覆盖。",
+          "Compare all four bytes on readback. Checking only the two enabled lanes misses unintended writes."
+        ],
+        [
+          "还可以用全零掩码再写一次，确认即使输入翻转，存储内容也保持不变。",
+          "Repeat with an all-zero mask to check that changes on the input leave memory intact."
+        ]
+      ]
+    },
+    {
+      "title": "练习：把第七十五号字定位到单元",
+      "kind": "array",
+      "focus": "read",
+      "formula": "75 = 18 × 4 + 3  ·  4 × 5 + 3 = 23",
+      "steps": [
+        "地址除以四",
+        "余数选列分支",
+        "反向核对坐标"
+      ],
+      "lines": [
+        [
+          "现在暂停想一想，字地址是七十五，数据位编号是五，该去阵列哪里找？",
+          "Pause here. For word address 75 and data bit index 5, where is the corresponding cell?"
+        ],
+        [
+          "沿用每行四个字的安排，所有编号都从零开始，列按位交错排放。",
+          "Keep four words per row, use zero-based indices and interleave columns by bit position."
+        ],
+        [
+          "七十五除以四，商十八，余三，所以行译码器选中编号十八的字线。",
+          "Dividing 75 by four gives 18 with remainder three. The row decoder selects wordline 18."
+        ],
+        [
+          "余数三控制列选择，在每组四根数据列里，都取最后一根。",
+          "Remainder three selects the last column in each group of four."
+        ],
+        [
+          "数据位五对应的列组从二十开始，再加上三，得到核心数据列二十三。",
+          "Bit five belongs to the group starting at column 20. Adding three gives data column 23."
+        ],
+        [
+          "反向验证时，把列号除以四取余，再加上行号乘四，就能还原地址七十五。",
+          "To check, add the column remainder modulo four to four times the row index. That gives address 75."
+        ],
+        [
+          "拿到这对坐标，我们可以追进一个单元，看看它怎样保存和交出这一位。",
+          "With these coordinates we can enter a single cell and see how it holds and delivers that bit."
+        ]
+      ]
+    }
+  ]
+}

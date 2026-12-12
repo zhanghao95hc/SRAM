@@ -1,0 +1,117 @@
+{
+  "title": "从时钟沿推导副本控制时序",
+  "en": "Clock phases and replica-bitline timing",
+  "sources": [
+    "OpenRAM/compiler/options.py:84-90,219-221",
+    "OpenRAM/compiler/modules/sram_1bank.py:570-650",
+    "OpenRAM/compiler/modules/control_logic_base.py:216-250,290-323",
+    "OpenRAM/compiler/modules/control_logic.py:97-122,194-220,235-244,270-282,303-338",
+    "OpenRAM/compiler/modules/port_address.py:179-219",
+    "OpenRAM/compiler/modules/replica_bitcell_array.py:219-221,293-311",
+    "OpenRAM/compiler/modules/replica_column.py:88-107",
+    "OpenRAM/compiler/modules/bank.py:364-373",
+    "OpenRAM/compiler/modules/control_logic_delay.py:103-118,268-299,326-333,358-361,387-395,416-428",
+    "OpenRAM/compiler/base/verilog.py:85-90,149-153,217-260",
+    "study/timing_diagrams.md",
+    "https://doi.org/10.1109/4.705359"
+  ],
+  "scenes": [
+    {
+      "title": "先区分采样沿和访问阶段",
+      "kind": "ctrl",
+      "focus": "read",
+      "formula": "C = cs & clk_buf     B = cs & !clk_buf",
+      "steps": ["上升沿寄存请求", "高电平阶段准备", "低电平阶段访问"],
+      "lines": [
+        ["接下来只分析默认单读写端口。先假设连续访问已经稳定，每一拍都选中这个宏。", "Focus on the default single read/write port. Assume steady back-to-back accesses with the macro selected on every cycle."],
+        ["图里读使能和写使能画在一起，方便比较，它们代表两次不同的访问。", "The read and write enables are overlaid for comparison. They belong to two different accesses."],
+        ["在时钟上升沿，输入寄存器采样地址、写数据和掩码，控制寄存器采样片选和写命令。", "At the rising edge, input registers capture address, write data and masks. Control registers capture chip select and write control."],
+        ["外部片选和写控制都是低有效，内部为了方便，分别得到高有效的选择和写入条件。", "External chip select and write control are active low. The controller also forms active-high select and write conditions."],
+        ["把内部片选和缓冲后的时钟相与，得到图中高电平阶段的条件，记作字母 C。", "AND the internal select with the buffered clock to get the selected high phase, labeled C."],
+        ["再把内部片选和反相时钟相与，得到低电平阶段的条件，记作字母 B。", "AND the internal select with the inverted clock to get the selected low phase, labeled B."],
+        ["高电平阶段准备预充和译码，低电平阶段发出字线使能，真正的边沿还要经过门延迟。", "The high phase allows precharge and decoding. The low phase launches wordline enable. Actual edges include gate delays."]
+      ]
+    },
+    {
+      "title": "副本位线到底复制了哪一段",
+      "kind": "rbl",
+      "focus": "read",
+      "formula": "R = delayed(!rbl_bl)",
+      "steps": ["副本字线独立驱动", "副本位线充放电", "奇数级反相产生反馈"],
+      "lines": [
+        ["控制器还需要一个参考，估计单元和位线大概工作了多久，这就引出了副本位线。", "The controller needs a timing reference for the cell and bitline path. That is the role of the replica bitline."],
+        ["单端口通用阵列把副本列放在左侧，在底部安排一条专用的副本字线。", "The generic single-port array places the replica column on the left and a dedicated replica wordline along the bottom."],
+        ["专用驱动器直接接收字线使能，它绕开了普通地址译码器，所以路径已经有了区别。", "The dedicated driver receives wordline enable directly. Its path differs because it bypasses normal row-address decoding."],
+        ["普通字线也接入副本列，分析放电贡献时，要查副本单元的连接和实际选中状态。", "Normal wordlines also enter the replica column. Trace replica-cell connections and selection to determine discharge contributions."],
+        ["副本位线充到高电平，经过奇数级反相器以后，控制器收到的反馈会变低。", "When the replica bitline charges high, the odd number of inverters eventually drives the feedback low."],
+        ["反过来，副本位线放电以后，反馈会延迟升高，下面把这个反馈叫作信号 R。", "Conversely, replica discharge makes the feedback rise after a delay. We call that delayed feedback R."],
+        ["它能跟踪部分共同变化，真实列的局部失配、布线和感放偏差仍要另外验证。", "It tracks some shared variation. Local mismatch, routing and sense offset on real columns still need separate checks."]
+      ]
+    },
+    {
+      "title": "为什么预充只占高电平的一段",
+      "kind": "ctrl",
+      "focus": "precharge",
+      "formula": "p_en_bar = !(C & R)",
+      "steps": ["上一拍留下高反馈", "预充低有效", "反馈复位结束预充"],
+      "lines": [
+        ["把时间拨回上升沿前一刻。上一拍的副本位线已经放电，反馈还是高电平。", "Rewind to just before the rising edge. The previous access has discharged the replica bitline, leaving feedback high."],
+        ["上升沿传入以后，低电平阶段结束，字线使能撤销，读操作的感放也开始关闭。", "As the rising edge propagates, the low phase ends. Wordline enable drops and any active read sense amps begin turning off."],
+        ["此时高电平阶段的条件成立，旧反馈还没消失，两者经过与非门得到低电平。", "The selected high phase is now active and the old feedback remains high, so the NAND output goes low."],
+        ["预充控制恰好是低有效，于是普通位线和副本位线开始向电源电压恢复。", "Precharge is active low, so the data bitlines and replica bitline begin returning toward the supply voltage."],
+        ["副本位线上升经过反相延迟链，反馈降为零，与非门的输出就重新回到高电平。", "The rising replica bitline propagates through the inverting delay chain. Feedback falls to zero and the NAND output returns high."],
+        ["这样一来，即使时钟还没有下降，预充也能提前结束，实际脉宽取决于反馈路径。", "Precharge can therefore end before the clock falls. Its actual pulse width depends on the feedback path."],
+        ["要到最慢的实际位线上测恢复程度，副本已经充高，并不能说明每一列都已经均衡。", "Measure recovery on the slowest real bitlines. A charged replica does not establish that every data pair has equalized."]
+      ]
+    },
+    {
+      "title": "同一个反馈沿为何既开又关",
+      "kind": "ctrl",
+      "focus": "write",
+      "formula": "s_en = R & B & !we",
+      "steps": ["下降沿启动访问", "反馈升高开启读感放", "同一事件终止写驱动"],
+      "lines": [
+        ["现在来到下降沿，低电平阶段开始，反馈已经复位，字线使能经过缓冲传出去。", "At the falling edge, the low phase begins. Feedback has reset and wordline enable propagates through its buffer."],
+        ["先看读操作，普通字线打开后单元发展差分，同时副本字线也会启动放电。", "For a read, the selected wordline lets the cell develop a differential. The replica wordline also starts discharge."],
+        ["读模式允许感放工作，但低电平阶段和反馈必须同时有效，控制器才会发出读使能。", "Read mode permits sensing, but both the selected low phase and feedback must be high to assert sense enable."],
+        ["所以要等反馈由低变高，感放才开始开启，随后还要经过通向各个感放的分发线。", "The rising feedback launches sense enable, which must then propagate along the distribution wires to each amplifier."],
+        ["再看写操作，写命令有效、处于低电平阶段、反馈为低，这三项相与打开写驱动。", "For a write, the write command, selected low phase and inverted feedback are ANDed to enable the write drivers."],
+        ["同一个反馈上升沿会让反相信号变低，于是写驱动开始关闭，普通字线仍然打开。", "The same rising feedback edge takes its complement low. Write drivers begin turning off while the wordline remains active."],
+        ["本例的字线使能跟随低电平阶段，直到下一次上升沿传来，字线才会关闭。", "Here wordline enable follows the selected low phase. The wordline closes only after the next rising edge propagates."]
+      ]
+    },
+    {
+      "title": "更换控制器时要重新推导哪些边沿",
+      "kind": "table",
+      "focus": "read",
+      "formula": "taps = [2, 10, 11, 17, 31]",
+      "steps": ["确认有无副本位线", "追踪抽头与门连接", "重新校准各个窗口"],
+      "table": [["项目", "副本控制", "抽头控制"], ["触发来源", "副本位线", "门控时钟"], ["字线使能", "低电平阶段", "片选与脉冲逻辑"], ["写入控制", "反相反馈", "抽头组合"], ["验证重点", "复制路径偏差", "延迟链跟踪"]],
+      "lines": [
+        ["源码还提供了另一种控制器，切换到这种延迟控制以后，存储体不再生成副本位线。", "The source offers a delay-based controller. Selecting it removes replica bitlines from the bank."],
+        ["这时门控时钟送入一串反相器，从不同级数引出信号，这些引出点叫作抽头。", "A gated clock drives a chain of inverters. Signals taken from different stages are called taps."],
+        ["屏幕上五个数字是这个版本的默认抽头级数，每一级的实际时间还取决于负载和工况。", "The five numbers are this version's default tap indices. Each stage delay still depends on loading and operating conditions."],
+        ["设计者把不同抽头的信号通过逻辑门组合，形成预充、字线和读写所需的脉冲。", "Logic gates combine the tap signals to generate pulses for precharge, wordlines and read/write control."],
+        ["例如字线使能由片选和内部脉冲共同控制，已经不能直接照搬前面那张时序图。", "For example, chip select and an internal pulse now control wordline enable, so the previous timing diagram no longer applies directly."],
+        ["源码里估算抽头级数的函数标明尚未完成，当前创建模块的流程直接采用配置值。", "The tap-sizing function is marked incomplete. The active module creation path uses configured values directly."],
+        ["换了阵列组织或工艺之后，重新测两种边沿、预充恢复和写入窗口，才能比较这两种方案。", "After changing the organization or technology, remeasure both edges, precharge recovery and the write window before comparing controllers."]
+      ]
+    },
+    {
+      "title": "练习，旧反馈没清零会怎样",
+      "kind": "ctrl",
+      "focus": "precharge",
+      "formula": "w_en = we & !R & B",
+      "steps": ["缩短时钟高电平", "分别推导读写后果", "扫描占空比验证"],
+      "lines": [
+        ["回到默认副本控制，保持时钟周期不变，只缩短高电平时间，先预测哪里会出问题。", "Return to default replica control. Keep the period fixed, shorten only the high phase, and predict what could fail."],
+        ["假设下个低电平阶段已经开始，上一拍留下的高反馈却还没来得及清零。", "Suppose the next low phase has begun while high feedback from the previous cycle has yet to reset."],
+        ["如果这次是读，读命令、低电平阶段和旧反馈同时成立，感放可能过早开启。", "On a read, the command, low phase and stale feedback coincide, so the sense amp may turn on too early."],
+        ["如果这次是写，反相反馈仍然为低，写驱动的开启会被推迟，甚至丢掉整个脉冲。", "On a write, inverted feedback remains low. The write pulse can start late or disappear entirely."],
+        ["因此即使把低电平阶段拉得更长，给数据留出更多时间，也可能让操作失败。", "Lengthening the low phase to give data more time can therefore still cause a failure."],
+        ["验证时逐步改变占空比，同时记录反馈及其反相信号、局部预充、字线和读写使能。", "Sweep duty cycle while recording feedback and its complement, local precharge, wordlines and read/write enables."],
+        ["最后补测上电首次访问和长时间空闲后的恢复，这两种情况要重新确认反馈初态。", "Also test the first access after power-up and after a long idle interval. Recheck the initial feedback state in both cases."]
+      ]
+    }
+  ]
+}

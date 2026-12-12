@@ -1,0 +1,253 @@
+{
+  "title": "有效写窗和周期恢复",
+  "en": "Effective write window and recovery",
+  "sources": [
+    "study/timing_diagrams.md",
+    "study/timing_model.py",
+    "OpenRAM/compiler/modules/control_logic.py:194-351",
+    "OpenRAM/compiler/modules/port_data.py",
+    "OpenRAM/compiler/modules/write_driver_array.py"
+  ],
+  "scenes": [
+    {
+      "title": "从写命令追到存储节点",
+      "kind": "writepath",
+      "formula": "w_en = [108,172]   Δt = 64 u",
+      "steps": [
+        "锁定数据和掩码",
+        "使能送到驱动器",
+        "沿位线到达单元"
+      ],
+      "lines": [
+        [
+          "继续用同一套教学时间。这次给一个原来存一的单元写零，先把左位线拉低。",
+          "Keep the same illustrative time scale. To write zero over a one, pull the left bitline low."
+        ],
+        [
+          "外部输入在规定的时钟沿采样，选中的字节允许驱动，其他字节要保护。",
+          "Capture the inputs at the specified edge. Drive selected bytes and protect the rest."
+        ],
+        [
+          "控制器的写使能从一百零八持续到一百七十二，算出来脉宽是六十四。",
+          "The controller asserts write enable from 108 to 172, giving a width of 64."
+        ],
+        [
+          "到了近端写驱动器，使能变成一百一十二到一百七十六，两条边都推迟了四。",
+          "At the near driver, enable spans 112 to 176. Both edges moved by four."
+        ],
+        [
+          "远端写驱动器从一百一十八开到一百八十二。此时两处脉宽恰好相等。",
+          "The far driver is on from 118 to 182. The two local widths happen to match here."
+        ],
+        [
+          "相等只是例子里的假设，布线和门的上升下降速度不同，也会造成脉冲压缩。",
+          "Equal widths are an assumption. Different rise and fall delays in gates and wiring can shrink a pulse."
+        ],
+        [
+          "即便驱动脉宽完全一样，单元真正得到的写入时间依然可能不同。",
+          "Even with identical driver widths, the cells can get different amounts of useful write time."
+        ]
+      ]
+    },
+    {
+      "title": "为什么要多画一条写支持",
+      "kind": "support",
+      "formula": "条件 = 数据正确 + 选通 + 驱动充分",
+      "steps": [
+        "低线要足够低",
+        "高线要足够高",
+        "验证驱动释放后的电荷"
+      ],
+      "lines": [
+        [
+          "驱动器打开时，远端位线的电压还要经过电阻和电容决定的过渡过程。",
+          "When the driver turns on, the remote bitline still has to settle through its resistance and capacitance."
+        ],
+        [
+          "我们把单元脚上数据方向正确，而且电平和驱动条件够用的区间，叫作写支持。",
+          "Write support is the interval when polarity, voltage levels and drive at the cell permit the write."
+        ],
+        [
+          "画成一条横带，表示一个条件在这段时间成立，实际位线电压仍然连续变化。",
+          "A band marks when this condition holds. The bitline voltages themselves vary continuously."
+        ],
+        [
+          "近端从一百一十六到一百七十七满足条件，远端则从一百二十六到一百八十三。",
+          "Near support lasts from 116 to 177. Far support lasts from 126 to 183."
+        ],
+        [
+          "两条带都比各自驱动使能多留一个单位，因为这里假设残余电荷可短暂维持条件。",
+          "Both bands extend one unit past local enable because stored charge is assumed to sustain the condition briefly."
+        ],
+        [
+          "实际能维持多久，要看漏电、单元反向作用、列开关和邻线耦合。",
+          "The actual duration depends on leakage, cell contention, mux state and neighboring transitions."
+        ],
+        [
+          "这个假设必须实测波形再定。光看位线一时还低，不能证明写入能力足够。",
+          "Determine it from waveforms. A bitline that still reads low may lack adequate write strength."
+        ]
+      ]
+    },
+    {
+      "title": "用两个区间求有效写时间",
+      "kind": "overlap",
+      "formula": "T = max(0, min(关) − max(开))",
+      "steps": [
+        "取较晚的起点",
+        "取较早的终点",
+        "空交集按零处理"
+      ],
+      "lines": [
+        [
+          "写入还需要访问管导通，所以要把本地字线窗口和写支持窗口叠起来。",
+          "Writing also requires the access devices to conduct. Overlay local wordline and write support."
+        ],
+        [
+          "起点取两个开始时刻中较晚的一个，因为这时两个条件才都成立。",
+          "Use the later start, the first time both conditions hold."
+        ],
+        [
+          "终点取两个结束时刻中较早的一个，只要有一个条件消失，保证窗口就结束。",
+          "Use the earlier end. As soon as either condition disappears the guaranteed interval ends."
+        ],
+        [
+          "近端字线从一百一十八开到二百一十八，和写支持相交，得到五十九。",
+          "The near wordline is high from 118 to 218. Its overlap with write support is 59."
+        ],
+        [
+          "远端字线从一百三十开到二百三十，所以有效区间是一百三十到一百八十三。",
+          "Far wordline is active from 130 to 230. The useful interval therefore runs from 130 to 183."
+        ],
+        [
+          "相减是五十三。把控制器的六十四直接套到远端，会高估十一个单位。",
+          "That is 53. Using the controller width of 64 would overestimate the far window by 11."
+        ],
+        [
+          "如果终点早于起点，交集为空。中间若有毛刺，也不要把两段时间随意加起来。",
+          "If the end precedes the start there is no overlap. Glitches can split the window into non-additive pieces."
+        ]
+      ]
+    },
+    {
+      "title": "写得进去，还要留得住",
+      "kind": "writebudget",
+      "formula": "59 − 40 = 19   /   53 − 43 = 10",
+      "steps": [
+        "标定临界时间",
+        "有效宽度扣掉需求",
+        "扰动边沿重新验证"
+      ],
+      "lines": [
+        [
+          "需要多长时间才写得进去？在相同电压、斜率和初态下逐步缩短写脉冲。",
+          "How much time does the cell need? Shorten the pulse under the same voltage, slew and initial state."
+        ],
+        [
+          "把刚好写成功和刚好写失败的两点夹住，确认局部单调后再做二分。",
+          "Bracket a passing and a failing pulse. Bisect only after checking local monotonicity."
+        ],
+        [
+          "用较保守的通过侧作临界需求，近端假设要四十，远端假设要四十三。",
+          "Use the conservative passing side. Assume a requirement of 40 near and 43 far."
+        ],
+        [
+          "近端五十九减四十还剩十九，远端五十三减四十三只剩十。",
+          "Near has 59 minus 40, or 19 left. Far has 53 minus 43, leaving just 10."
+        ],
+        [
+          "现在只把远端字线打开时刻推迟十一，写支持结束的时刻仍是一百八十三。",
+          "Delay only the far wordline start by 11, keeping the write support end at 183."
+        ],
+        [
+          "写窗变成一百八十三减一百四十一，得到四十二，比需求少一个单位。",
+          "The new width is 183 minus 141, or 42. That is one unit short."
+        ],
+        [
+          "这个反例给出了下一轮该扫的边沿。真正的成功还要看写完以后的状态。",
+          "This failure points to the edge to sweep next. True success still requires inspecting the stored state."
+        ]
+      ]
+    },
+    {
+      "title": "最容易被截掉的写后尾窗",
+      "kind": "tail",
+      "formula": "230 − 183 = 47   /   230 − 182 = 48",
+      "steps": [
+        "区分两个释放事件",
+        "保留字线高电平尾段",
+        "关闭后保持并重读"
+      ],
+      "lines": [
+        [
+          "远端驱动使能在一百八十二关掉，但字线要到二百三十才关，中间还有四十八。",
+          "Far driver enable falls at 182, but the wordline stays on until 230. That leaves 48 units."
+        ],
+        [
+          "如果改从写支持结束的一百八十三起算，尾窗是四十七。两个答案起点不同。",
+          "Starting at the support end of 183 gives 47. The intervals use different reference events."
+        ],
+        [
+          "这段时间访问管还开着，两根位线可能逐渐被单元反向充放电。",
+          "During this tail the access devices still conduct, and the cell can start driving the bitlines back."
+        ],
+        [
+          "如果内部节点刚刚越过交叉点，噪声或位线回弹可能把状态再推回去。",
+          "If the internal nodes have just crossed, noise or bitline rebound may push them back."
+        ],
+        [
+          "所以仿真要跨过写驱动释放、字线关闭和下一次预充，最后再读同一地址。",
+          "Simulate through driver release, wordline turnoff and the next precharge, then reread the address."
+        ],
+        [
+          "同时检查同一行没写的位，它们可能经历长时间的类似读取的扰动。",
+          "Check unwritten bits on the same row too. They can experience an extended read-like disturb."
+        ],
+        [
+          "做写零和写一两套测试，避免器件失配或左右布线不对称被单一方向掩盖。",
+          "Test both write polarities to expose mismatch and left-to-right routing asymmetry."
+        ]
+      ]
+    },
+    {
+      "title": "练习，五个单位的间隙够吗",
+      "kind": "recovery",
+      "formula": "235 − 230 = 5 u",
+      "steps": [
+        "检查预充先后关系",
+        "检查副本复位",
+        "重新配对验证"
+      ],
+      "lines": [
+        [
+          "最后把两拍接起来。最晚字线二百三十关，最早下一轮预充二百三十五开。",
+          "Join two cycles. The latest wordline turns off at 230 and the earliest next precharge begins at 235."
+        ],
+        [
+          "两者只差五个单位。如果把预充提前六个单位，保守包络会出现一个单位重叠。",
+          "The gap is five. Advancing precharge by six produces one unit of overlap in this conservative envelope."
+        ],
+        [
+          "这两个极值可能来自不同的列，所以先报警，再回到同一条位线做配对检查。",
+          "The extremes may come from different columns. Flag the risk, then check paired events on the same bitline."
+        ],
+        [
+          "另一侧也要查，本轮预充最晚七十六结束，最早字线一百一十八开，相差四十二。",
+          "Check the other side too. Precharge ends by 76 and the earliest wordline opens at 118, a gap of 42."
+        ],
+        [
+          "写门控在六十五恢复，下一访问在一百零四开始，恢复间隔是三十九。",
+          "The write gate recovers at 65 and access starts at 104, leaving a recovery gap of 39."
+        ],
+        [
+          "即使三项间隔都为正，仍要测位线共模与残余差分，确认电荷确实补回来了。",
+          "Even with all three gaps positive, measure bitline common mode and residual differential to verify recharge."
+        ],
+        [
+          "下一章用一个真的六管网表跑实验，看看改变位线负载以后，读出速度怎样变化。",
+          "Next we simulate a six-transistor netlist and see how bitline loading changes read speed."
+        ]
+      ]
+    }
+  ]
+}

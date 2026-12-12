@@ -1,0 +1,116 @@
+{
+  "title": "版图、互连与路径验证",
+  "en": "Floorplanning, interconnect and physical checks",
+  "sources": [
+    "OpenRAM/compiler/modules/bank.py:198-246,364-416,717-744,811-839,919-973",
+    "OpenRAM/compiler/modules/port_data.py:438-481",
+    "OpenRAM/compiler/modules/sram_1bank.py:787-933,1220-1272",
+    "OpenRAM/technology/sky130/custom/sky130_bitcell_array.py:28-73",
+    "OpenRAM/compiler/modules/local_bitcell_array.py:78-98",
+    "OpenRAM/compiler/modules/wordline_driver.py:43-65",
+    "OpenRAM/compiler/modules/sense_amp_array.py:180-192",
+    "OpenRAM/compiler/verify/magic.py:499-529",
+    "study/layout_margin_lib.md",
+    "https://faculty.sist.shanghaitech.edu.cn/faculty/zhoupq/Teaching/Spr18/Lectures/EE213-lec5.pdf#page=40"
+  ],
+  "scenes": [
+    {
+      "title": "从版图坐标读懂信号方向",
+      "kind": "floor",
+      "focus": "read",
+      "formula": "WL →     BL ↓     WD ↑",
+      "steps": ["行驱动靠左", "列外围在下方", "顶层留出布线通道"],
+      "lines": [
+        ["眼前这张图按单端口存储体的相对坐标绘制，实际尺寸要到生成的版图里测量。", "This sketch follows the relative positions in the single-port bank. Measure actual dimensions in the generated layout."],
+        ["先定位最大的单元阵列，沿它的左边找到行译码器和一排字线驱动器。", "Locate the main array first. Along its left edge are the row decoder and the wordline drivers."],
+        ["字线从左往右进入各行，位线沿列向下接入读写外围，列译码器则在左下方。", "Wordlines enter from the left. Bitlines run down to the data periphery, and the column decoder sits at bottom left."],
+        ["从阵列向下看，先是预充，然后是列开关、感放、写驱动以及可选的掩码电路。", "From the array outward, the order is precharge, column mux, sense amps, write drivers and optional mask logic."],
+        ["读信号向下进入感放，写信号沿反方向送入阵列，两条路径共用列开关。", "Read signals travel down to the sense amplifiers. Writes go back up to the array through the same column mux."],
+        ["再往外一层，控制器靠近存储体左侧，数据和掩码寄存器沿下方通道排列。", "At the next level, the controller sits to the bank's left. Data and mask registers line the lower routing channel."],
+        ["顶层程序先估计通道宽度，再按试布线所需空间调整寄存器位置，避免挤占走线。", "The top level estimates channel space, then adjusts register placement based on trial routing to leave room for wires."]
+      ]
+    },
+    {
+      "title": "单元镜像和外围对齐",
+      "kind": "flow",
+      "focus": "read",
+      "formula": "xSA[i] ← xcol[4 × i]",
+      "steps": ["检查镜像拼接", "读实际列坐标", "按组对齐感放"],
+      "lines": [
+        ["假设直接用单元宽度乘列号去放预充电路，为什么越靠右，引脚可能偏得越远？", "Why might precharge pins drift farther out of alignment to the right if we simply multiply column index by cell width?"],
+        ["先看工艺阵列的重复图案。相邻位置可能用不同版本的单元，还要做镜像。", "Inspect the repeating technology-specific tile. Adjacent sites can use different cell variants and orientations."],
+        ["检查拼接时，可以先取两行两列，核对电源轨、阱边界和两根位线能否接上。", "Start with a two-by-two tile. Check continuity of power rails, well boundaries and both bitlines across each seam."],
+        ["工艺还可能在单元之间插入字线连接结构，阵列四周另外布置封边和角单元。", "The technology can insert wordline straps between cells and add edge caps and corner cells around the array."],
+        ["忽略中间结构，每少算一段宽度，右侧所有位置都会积累一份横向误差。", "Each omitted internal structure adds another horizontal error to every site on its right."],
+        ["生成器向阵列查询实际数据列坐标，预充逐列对齐，感放则每四列取一个位置。", "The generator queries actual column offsets. Prechargers align to each column and sense amps use one site per four columns."],
+        ["验证时还要沿引脚追到真实网络，镜像以后，屏幕上的左右关系可能发生变化。", "Trace each pin to its actual net as well. Mirroring can swap its apparent left and right positions."]
+      ]
+    },
+    {
+      "title": "为什么线长翻倍可能慢得更多",
+      "kind": "plot",
+      "focus": "read",
+      "formula": "τwire ≈ r × c × L² / 2",
+      "steps": ["电阻电容随长度增加", "累加下游负载", "分清线延迟和总延迟"],
+      "plot": {"x": "相对线长", "y": "归一化值", "curves": [["线电容", [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1]], ["线延迟项", [0, 0.016, 0.063, 0.141, 0.25, 0.391, 0.563, 0.766, 1]]]},
+      "lines": [
+        ["现在沿字线向右走，把一条均匀的金属线切成很多短段，每段都有电阻和电容。", "Follow a wordline to the right. Split a uniform metal wire into many short sections, each with resistance and capacitance."],
+        ["靠近驱动器的第一段电阻，需要给后面整条线上的电容充电，负担最重。", "The first resistor near the driver carries the charging current for the entire downstream line and sees the largest load."],
+        ["靠近末端的电阻只负责很少一部分电容，所以不能把全部线电容都堆在末端。", "A resistor near the end sees little downstream capacitance. Lumping all the wire capacitance at the end misses this."],
+        ["用埃尔默近似，把每一段电阻乘以下游电容，再把这些乘积加起来。", "In the Elmore approximation, multiply each segment resistance by its downstream capacitance and sum the products."],
+        ["对均匀长线，单独的线延迟项趋近于总线电阻乘总线电容，再除以二。", "For a uniform wire, the intrinsic wire term approaches half the product of its total resistance and total capacitance."],
+        ["同一截面的线长翻倍，电阻和电容都翻倍，这一项就变成原来的四倍。", "Doubling the length at fixed cross section doubles both resistance and capacitance, quadrupling this term."],
+        ["实际访问还包含驱动电阻、单元栅电容和译码延迟，不能把四倍直接套给整个宏。", "An access also includes driver resistance, cell gate loading and decoding delay. The fourfold factor does not apply to the whole macro."]
+      ]
+    },
+    {
+      "title": "把一条长字线分成几段",
+      "kind": "flow",
+      "focus": "read",
+      "formula": "128 / 32 = 4",
+      "steps": ["全局字线分发", "本地缓冲恢复边沿", "重新核对极性和偏差"],
+      "lines": [
+        ["如果最右边的字线上升太慢，除了增大驱动，还可以把字线分成几个局部段。", "If the far-right wordline rises too slowly, consider local wordline segments as well as a stronger driver."],
+        ["举个通用结构的例子，一百二十八列按每段三十二列划分，得到四个局部阵列。", "In a generic example, 128 columns split into groups of 32 give four local arrays."],
+        ["全局字线横跨多个局部阵列，先驱动缓冲器，再由各缓冲器驱动本段单元。", "A global wordline spans those arrays and feeds buffers. Each buffer drives the cells in its own segment."],
+        ["本地驱动的负载变小，边沿更容易变陡，同时也多了一层门延迟和面积开销。", "Each local driver sees a lighter load and can sharpen the edge, at the cost of another gate delay and more area."],
+        ["在这个版本里，启用局部阵列后，前级驱动会调整极性，补偿本地反相级。", "In this version, enabling local arrays changes the upstream driver polarity to compensate for local inversion."],
+        ["所以检查波形时，要从全局线一直追到单元栅极，先确认哪一个边沿真正选中它。", "Trace the global wire all the way to the access gate. Identify which local edge actually selects the cell."],
+        ["还要比较第一段和最后一段的开启和关闭时间，看看分段后脉宽偏差是否改善。", "Compare turn-on and turn-off times in the first and last segments to see whether segmentation improves pulse-width variation."]
+      ]
+    },
+    {
+      "title": "四个角落各自暴露什么问题",
+      "kind": "floor",
+      "focus": "read",
+      "formula": "Vlocal = VDDlocal − VSSlocal",
+      "steps": ["左右比较字线路径", "上下比较位线路径", "叠加电源与耦合条件"],
+      "lines": [
+        ["回到没有分段的存储体，先把左下角当作近端，因为它靠近行驱动和数据外围。", "Return to the unsegmented bank. The lower-left cell is near both the row driver and the data periphery."],
+        ["右下角的位线返回距离仍然短，字线却很长，适合排查横向分发问题。", "At bottom right the bitline return is still short but the wordline path is long, highlighting horizontal distribution."],
+        ["左上角则相反。固定一列比较上下两行，还能让两个地址共用同一个感放。", "The upper left reverses the paths. Comparing two rows in one column also keeps the same sense amplifier."],
+        ["右上角两条路径都长，是重点候选。实际最差点还可能落在内部或拼接边界。", "The upper right has two long paths and deserves attention. The worst case may still be inside the array or at a seam."],
+        ["例如大量写驱动同时翻转，电源线压降和地线抬升会一起缩小本地可用电压。", "For example, many simultaneous writes can cause supply droop and ground bounce, both reducing the local supply span."],
+        ["邻线翻转还会经耦合电容影响目标线，差分两侧受到的干扰未必一样大。", "Neighbor transitions also couple into the victim wire. The two sides of a differential pair may see unequal disturbances."],
+        ["给同一地址换几种相邻数据背景，同时保存局部电源和信号波形，方便区分原因。", "Repeat the same address with different neighboring data patterns. Save local supplies and signals together to isolate the cause."]
+      ]
+    },
+    {
+      "title": "练习，版图检查通过为何还读错",
+      "kind": "table",
+      "focus": "read",
+      "formula": "DRC → LVS → PEX → SPICE",
+      "steps": ["确认几何与连接", "核查寄生网络", "用相同激励做对照"],
+      "table": [["检查", "主要对象", "关键问题"], ["DRC", "版图几何", "违反规则吗"], ["LVS", "器件与网络", "连接一致吗"], ["PEX", "寄生网络", "抽出了什么"], ["仿真", "局部波形", "裕量够吗"]],
+      "lines": [
+        ["现在做一道排障题，原理图能读对，版图的两项检查也通过了，后仿却读错。", "Try this diagnosis. The schematic reads correctly and both physical checks pass, yet the post-layout read fails."],
+        ["设计规则检查主要核对几何约束，比如两根金属线之间的距离是否足够。", "Design rule checking tests geometric constraints such as the minimum spacing between metal wires."],
+        ["版图与原理图比对检查器件和连接关系，两项通过仍可能存在很大的互连延迟。", "Layout versus schematic checks devices and connectivity. Even when both tests pass, interconnect delay can be substantial."],
+        ["先打开寄生提取网表，确认字线和位线确实分出了电阻段，还要核对耦合设置。", "Inspect the extracted netlist. Check that wordlines and bitlines have resistive segments, and verify coupling settings."],
+        ["用相同激励和器件模型做对照，先加电容，再加完整电阻网络，观察故障何时出现。", "Hold stimuli and device models fixed. Compare capacitance-only and full RC cases to see when the failure appears."],
+        ["若只有加入电阻后才读错，就对齐外部时钟，逐段比较字线到达和感放输入差分。", "If only the resistive case fails, align to the external clock and compare wordline arrival and sense-input differential stage by stage."],
+        ["最后核对本地感放使能的变化。数据变慢和控制提前，都可能造成同一种读错。", "Finally check local sense-enable timing. Slower data or an earlier control edge can produce the same read error."]
+      ]
+    }
+  ]
+}

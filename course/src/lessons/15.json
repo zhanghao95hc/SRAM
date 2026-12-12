@@ -1,0 +1,349 @@
+{
+  "title": "从宏集成到交付和硅后回标",
+  "en": "From macro integration to release and silicon correlation",
+  "sources": [
+    "https://openram.org/",
+    "OpenRAM/compiler/sram.py:113–219",
+    "study/results/study_256x32_mux4.v",
+    "study/results/study_256x32_mux4_spares.v",
+    "OpenRAM/compiler/characterizer/lib.py:397–439,544–557",
+    "https://github.com/The-OpenROAD-Project/OpenSTA",
+    "https://openroad-flow-scripts.readthedocs.io/en/latest/user/FlowVariables.html",
+    "study/layout_margin_lib.md §3",
+    "https://da.lib.kobe-u.ac.jp/da/kernel/90008144/90008144.pdf#page=9"
+  ],
+  "scenes": [
+    {
+      "title": "同一块存储器为何需要多份模型",
+      "kind": "table",
+      "focus": "read",
+      "formula": "同一版本、同一接口、不同抽象层次",
+      "steps": [
+        "行为与电路",
+        "物理抽象与版图",
+        "时序与使用条件"
+      ],
+      "lines": [
+        [
+          "交付一块存储器时，数字验证同事最先要问，在哪个时钟沿采样地址？",
+          "When a memory is delivered, digital verification first asks which clock edge samples the address."
+        ],
+        [
+          "行为模型可以回答这个问题，还能约定未使能时的输出和掩码写入规则。",
+          "The behavioral model answers that question and defines disabled outputs and masked-write behavior."
+        ],
+        [
+          "电路设计师则需要晶体管网表和器件模型，才能观察内部节点的电压。",
+          "Circuit designers need transistor netlists and device models to observe internal node voltages."
+        ],
+        [
+          "布局布线需要的是外框、引脚形状和布线阻挡，这些信息放在物理抽象里。",
+          "Place and route needs a physical abstract with the outline, pin shapes and routing obstructions."
+        ],
+        [
+          "到顶层版图合并时，再用完整的几何版图替换抽象占位，检查层号和单位。",
+          "Top-level stream assembly uses full geometry in place of the abstract. Check layer numbers and units."
+        ],
+        [
+          "时序工具读取各工况的时序库，查询约束、输出延时、转换时间和功耗模型。",
+          "Timing tools use corner libraries for constraints, output delay, transition time and power models."
+        ],
+        [
+          "随包的数据手册还要说明支持的操作模式、禁用组合和适用工作范围。",
+          "An accompanying datasheet should specify supported modes, forbidden combinations and operating limits."
+        ]
+      ],
+      "table": [
+        [
+          "文件",
+          "内容",
+          "主要用途"
+        ],
+        [
+          "Verilog",
+          "外部行为",
+          "数字验证"
+        ],
+        [
+          "SPICE",
+          "晶体管连接",
+          "电路仿真"
+        ],
+        [
+          "LEF",
+          "轮廓与引脚",
+          "布局布线"
+        ],
+        [
+          "GDS",
+          "完整几何",
+          "版图合并"
+        ],
+        [
+          "Liberty",
+          "时序与功耗",
+          "时序分析"
+        ]
+      ]
+    },
+    {
+      "title": "用一次掩码写核对端口契约",
+      "kind": "bits",
+      "focus": "write",
+      "formula": "WMASK[0] → DIN[7:0]",
+      "steps": [
+        "固定字节顺序",
+        "只改最低字节",
+        "核对各视图引脚"
+      ],
+      "lines": [
+        [
+          "在本项目的无备用列示例里，三十二位数据分四组，每个字节有一个写掩码。",
+          "Our example without spare columns divides a 32-bit word into four bytes, each with a write mask."
+        ],
+        [
+          "先把整个字写成全一，然后把写入数据置零，只打开编号为零的掩码。",
+          "Write all ones first. Then drive all zeros with only mask bit zero asserted."
+        ],
+        [
+          "片选和写控制都要拉低，在上升沿采样，行为模型会在下降沿更新存储内容。",
+          "Assert both active-low control inputs at the rising edge. The model updates memory on the falling edge."
+        ],
+        [
+          "再读回来，最低八位应当全零，上面二十四位应当保持为一。",
+          "On readback, the low eight bits should be zero and the upper twenty-four bits should remain one."
+        ],
+        [
+          "如果最高字节变了，先查封装层拼接顺序和总线下标，再去怀疑阵列。",
+          "If the high byte changed, check wrapper concatenation and bus indices before suspecting the array."
+        ],
+        [
+          "把各视图展开成逐位引脚清单，检查重名、缺位、方向和电源引脚定义。",
+          "Expand each view into a pin list. Check for duplicates, missing bits, direction and supply definitions."
+        ],
+        [
+          "带备用行列的示例甚至多出地址与数据位，直接混用两套模型会破坏接口约定。",
+          "Our spare-enabled example even has extra address and data bits. Mixing these views breaks the contract."
+        ]
+      ]
+    },
+    {
+      "title": "半周期路径怎样做静态时序分析",
+      "kind": "table",
+      "focus": "read",
+      "formula": "1.00 − 0.55 − 0.18 − 0.12 = 0.15 ns",
+      "steps": [
+        "确认发射和捕获沿",
+        "计算建立余量",
+        "另查保持与脉宽"
+      ],
+      "lines": [
+        [
+          "把门级网表、对应工况的时序库、时钟约束和互连寄生参数读入分析工具。",
+          "Load the gate netlist, corner libraries, clock constraints and interconnect parasitics into the timing tool."
+        ],
+        [
+          "先看存储器输入端，确认地址和掩码的建立与保持检查都关联到上升沿。",
+          "At the macro input, confirm that address and mask setup and hold checks reference the rising edge."
+        ],
+        [
+          "这里的读出弧关联下降沿，若下级在随后上升沿采样，可用时间是低电平宽度。",
+          "Readout starts at the falling edge here. Capture at the next rising edge gives the clock’s low interval."
+        ],
+        [
+          "假设低电平一纳秒，暂时忽略时钟偏斜，宏的最大读出延迟是零点五五纳秒。",
+          "Assume one nanosecond low, no clock skew and a maximum macro read delay of 0.55 nanoseconds."
+        ],
+        [
+          "连线再用零点一八纳秒，接收端建立和时钟不确定性共占零点一二纳秒。",
+          "Wires take another 0.18 nanoseconds. Receiver setup and clock uncertainty cost 0.12 nanoseconds."
+        ],
+        [
+          "扣除这些预算，只剩零点一五纳秒，低电平再缩短零点二纳秒就会违例。",
+          "That leaves only 0.15 nanoseconds. Shortening the low interval by 0.2 nanoseconds would violate setup."
+        ],
+        [
+          "保持检查要重选对应边沿和最短路径，还要分别查高低脉宽及未约束路径。",
+          "For hold, use the proper edges and minimum-delay paths. Check both pulse widths and unconstrained paths too."
+        ]
+      ],
+      "table": [
+        [
+          "教学算例",
+          "预算项",
+          "时间 / ns"
+        ],
+        [
+          "起点",
+          "低电平",
+          "1.00"
+        ],
+        [
+          "扣除",
+          "宏读出",
+          "0.55"
+        ],
+        [
+          "扣除",
+          "连线",
+          "0.18"
+        ],
+        [
+          "扣除",
+          "建立及不确定性",
+          "0.12"
+        ],
+        [
+          "剩余",
+          "建立裕量",
+          "0.15"
+        ]
+      ]
+    },
+    {
+      "title": "宏摆进芯片后再看一次版图",
+      "kind": "floor",
+      "focus": "read",
+      "formula": "验证信号可达、电源连通和边界规则",
+      "steps": [
+        "让引脚面向消费者",
+        "给布线留出通道",
+        "合并后复查供电"
+      ],
+      "lines": [
+        [
+          "假设一排数据引脚都在下沿，接收寄存器却在上方，连线就可能绕过整个宏。",
+          "If all data pins face down and receiving registers sit above, wires may have to detour around the macro."
+        ],
+        [
+          "尝试合法的翻转或移动，再比较总线绕线、时钟插入延时和局部拥塞。",
+          "Try a legal flip or move. Compare bus detours, clock insertion delay and local congestion."
+        ],
+        [
+          "宏之间要留走线通道，宽度由可用金属层、线距和需要穿过的信号数决定。",
+          "Leave routing channels between macros. Their width depends on available layers, pitch and signal count."
+        ],
+        [
+          "重点放大引脚附近，检查能不能放下合法过孔，阻挡层有没有挡住唯一入口。",
+          "Zoom in near pins. Check for legal via access and obstructions that block the only entry."
+        ],
+        [
+          "接着把宏的电源引脚连接到顶层电网，验证实际连通性和过孔承载能力。",
+          "Connect supply pins to the top-level grid and verify electrical connectivity and via current capacity."
+        ],
+        [
+          "多个存储块同时翻转会加重瞬态压降，要把局部电压变化带回最差路径复核。",
+          "Concurrent switching can deepen supply droop. Recheck critical paths at the resulting local voltages."
+        ],
+        [
+          "最后在合并版图上检查边界间距与网表一致性，避免遗漏相邻模块的影响。",
+          "Finally check boundary spacing and netlist agreement on the merged layout to catch neighboring-block effects."
+        ]
+      ]
+    },
+    {
+      "title": "发布包怎样做到可追溯",
+      "kind": "flow",
+      "focus": "read",
+      "formula": "版本清单 + 验收记录 + 可复现配置",
+      "steps": [
+        "冻结输入与版本",
+        "独立跑集成样例",
+        "标明缺口和变更"
+      ],
+      "lines": [
+        [
+          "交付前先冻结生成配置、源码版本、工艺包和提取规则，给这批文件统一编号。",
+          "Freeze the generator configuration, source revision, process kit and extraction rules under one release ID."
+        ],
+        [
+          "清单逐项记录文件校验值、适用工况和依赖关系，避免新旧模型悄悄混用。",
+          "Record file checksums, corners and dependencies in a manifest to catch accidental mixing of revisions."
+        ],
+        [
+          "验收报告给出设计规则、版图对原理图和寄生提取检查的输入、结果及例外项。",
+          "Report inputs, results and exceptions for design-rule, layout-versus-schematic and extraction checks."
+        ],
+        [
+          "把内部读写裕量、外部时序模型误差和统计验证结果分开列明，各自附上范围。",
+          "Report internal margins, timing model errors and statistical results separately, each with its scope."
+        ],
+        [
+          "让另一位工程师在干净环境里只用交付包和声明的依赖，跑一次最小集成样例。",
+          "Ask a second engineer to test a minimal integration in a clean environment with just the package and listed tools."
+        ],
+        [
+          "若某个工况尚未验证，就在适用范围里明确排除，不能靠文件名暗示已经通过。",
+          "Explicitly exclude unverified corners from the supported range. A filename cannot establish qualification."
+        ],
+        [
+          "更新版本时附上接口变化、需要重跑的检查和回退方法，方便使用方安全切换。",
+          "For updates, document interface changes, checks to rerun and rollback steps for adopters."
+        ]
+      ]
+    },
+    {
+      "title": "硅后练习，慢一点就能读对吗",
+      "kind": "table",
+      "focus": "read",
+      "formula": "固定背景和温度，扫描电压与频率",
+      "steps": [
+        "先扫电压和频率",
+        "区分时序与存储错误",
+        "留出新样片复验"
+      ],
+      "lines": [
+        [
+          "假设拿到首批样片，在固定温度和相同数据背景下，逐点改变电压和频率。",
+          "Suppose first silicon is available. Sweep voltage and frequency at a fixed temperature and data background."
+        ],
+        [
+          "每个点重复测试，把通过和失败区域画在电压与频率组成的二维图上。",
+          "Repeat each test and plot pass and fail regions on a voltage-frequency shmoo plot."
+        ],
+        [
+          "看这个假想结果，低压快读失败，降频后读对，高压时两种速度都通过。",
+          "In this example, a fast low-voltage read fails, slower reads recover, and both speeds pass at higher voltage."
+        ],
+        [
+          "现在能断定一定是感放开得太早吗？降频还改变了预充恢复和输出采样时间。",
+          "Does this prove early sensing? A lower frequency also changes precharge recovery and output sampling time."
+        ],
+        [
+          "先单独移动外部采样沿，再调整占空比，并记录失败地址是否集中在远端。",
+          "Shift the external sampling edge alone, then vary duty cycle. Check whether failures cluster at distant sites."
+        ],
+        [
+          "用实测电压和负载复现仿真条件，比较失效边界，再提出具体的模型修正。",
+          "Rerun simulations at measured voltages and loads. Compare failure boundaries before proposing model changes."
+        ],
+        [
+          "最后保留另一批样片做独立复验，避免模型只对参与调参的芯片有效。",
+          "Reserve another batch for independent validation so the revised model generalizes beyond calibration dies."
+        ]
+      ],
+      "table": [
+        [
+          "示意扫描",
+          "慢读",
+          "快读"
+        ],
+        [
+          "较高电压",
+          "通过",
+          "通过"
+        ],
+        [
+          "中间电压",
+          "通过",
+          "通过"
+        ],
+        [
+          "较低电压",
+          "通过",
+          "失败"
+        ]
+      ]
+    }
+  ]
+}

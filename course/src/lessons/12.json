@@ -1,0 +1,418 @@
+{
+  "title": "快速而准确地生成 Liberty",
+  "en": "Characterizing an SRAM for Liberty",
+  "sources": [
+    "study/layout_margin_lib.md",
+    "study/audit_characterizer.py",
+    "study/results/characterizer_audit.json",
+    "OpenRAM/compiler/characterizer/lib.py:86-171,544-568,658-685",
+    "OpenRAM/compiler/characterizer/delay.py:1160-1165,1340-1346",
+    "OpenRAM/compiler/characterizer/setup_hold.py:24-58,113-131,290",
+    "OpenRAM/docs/source/characterization.md",
+    "OpenRAM: An Open-Source Memory Compiler https://escholarship.org/uc/item/8x19c778",
+    "OpenSTA https://github.com/The-OpenROAD-Project/OpenSTA"
+  ],
+  "scenes": [
+    {
+      "title": "从版图到时序库，中间测了什么",
+      "kind": "flow",
+      "formula": "GDS → RC → SPICE → .lib",
+      "steps": [
+        "提取器件和互连",
+        "激励并测量电路",
+        "按时序弧组织数据"
+      ],
+      "lines": [
+        [
+          "做完版图以后，数字设计同事需要知道一个问题，换个负载，输出还来得及吗？",
+          "After layout the digital team wants to know whether the output will still arrive on time under a different load."
+        ],
+        [
+          "寄生提取得到带电阻电容的电路网表，单靠几何形状没法直接回答这个问题。",
+          "Parasitic extraction gives a netlist with resistance and capacitance. Geometry alone cannot answer that question."
+        ],
+        [
+          "要给电路加时钟、地址和数据，在目标工艺、电压和温度下重复读写。",
+          "Apply clock, addresses and data. Exercise reads and writes at the specified process, voltage and temperature."
+        ],
+        [
+          "把输入条件和测到的输出延迟、转换时间、约束与能量整理成库模型。",
+          "Collect measured output delay, transition time, constraints and energy as functions of the input conditions."
+        ],
+        [
+          "时序弧描述一个参考引脚的事件怎样关联到另一个引脚，并注明在哪种模式下有效。",
+          "A timing arc relates an event on a reference pin to another pin and specifies when the relationship applies."
+        ],
+        [
+          "数字工具通过插值估计外部行为，内部读扰和写后保持仍由专门的验证报告说明。",
+          "Digital tools interpolate the external behavior. Dedicated reports still cover internal disturb and retention."
+        ],
+        [
+          "固定版本的编译器默认走解析估算，选择电路仿真模式后，还要确认真正读入的网表。",
+          "The pinned compiler defaults to analytical estimates. Even in simulation mode, verify the actual netlist."
+        ]
+      ]
+    },
+    {
+      "title": "怎样定义一条可复测的读弧",
+      "kind": "arcs",
+      "formula": "tCQ = tDOUT,50% − tCLK↓,50%",
+      "steps": [
+        "指定边沿与测量阈值",
+        "先写入相反数据",
+        "上升和下降分别测"
+      ],
+      "lines": [
+        [
+          "先把读操作的参考沿说清楚。这个案例用上升沿采样输入，下降沿关联读出。",
+          "First define the edge. In this example inputs are captured on the rising edge and readout relates to the falling edge."
+        ],
+        [
+          "假定延迟用两端百分之五十电平的交点相减，输出斜率用百分之二十到八十的时间。",
+          "Suppose delay uses the two 50 percent crossings and output transition time uses the 20 to 80 percent interval."
+        ],
+        [
+          "下降转换就从八十量到二十。阈值必须和库里声明的百分比一致。",
+          "For falling transitions measure from 80 to 20. Match the thresholds declared in the library."
+        ],
+        [
+          "先写两个地址，一个存零，一个存一，交替读取，才能明确激发两个方向。",
+          "Write a zero and a one to different addresses. Alternate reads to exercise both output directions."
+        ],
+        [
+          "若输出级存在预充或短脉冲，要屏蔽错误周期的交点，同时保留真正的毛刺检查。",
+          "For pulsed or precharged outputs, exclude unrelated crossings and run a separate glitch check."
+        ],
+        [
+          "时间窗里没找到目标翻转，要标记失败并保存波形。填零会让工具误认为路径极快。",
+          "A missing target transition is a failure. Save the waveform. A zero entry would suggest an impossibly fast path."
+        ],
+        [
+          "每条记录都带上地址、位号、初始数据和测量边沿，这样才能回查异常表项。",
+          "Tag each record with address, bit, initial data and reference edge so outliers can be traced."
+        ]
+      ]
+    },
+    {
+      "title": "用四个角手算一次二维插值",
+      "kind": "grid",
+      "formula": "中心预测 = (80 + 100 + 90 + 130) / 4",
+      "steps": [
+        "横轴为输出负载",
+        "纵轴为时钟转换时间",
+        "另跑中心点核查"
+      ],
+      "lines": [
+        [
+          "对一条时钟到输出的读弧，横轴可以放输出负载，纵轴放输入时钟的转换时间。",
+          "For a clock-to-output read arc, put output load horizontally and clock transition time vertically."
+        ],
+        [
+          "每个交点都跑一次相同功能的操作。图上这四个数字是假设的延迟，单位皮秒。",
+          "Run the same operation at each grid point. The four illustrative delays are in picoseconds."
+        ],
+        [
+          "如果待查条件恰好落在两根轴的正中间，双线性插值就等于四个角的平均数。",
+          "At the midpoint of both axes, bilinear interpolation is simply the mean of the four corners."
+        ],
+        [
+          "八十、一百、九十、一百三十，相加除以四，预测值为一百皮秒。",
+          "Average 80, 100, 90 and 130. The prediction is 100 picoseconds."
+        ],
+        [
+          "假设另跑中心点得到一百零八皮秒，预测就乐观了八皮秒，相对误差约百分之七点四。",
+          "Suppose a separate midpoint run gives 108 picoseconds. The estimate is optimistic by 8, or about 7.4 percent."
+        ],
+        [
+          "如果误差预算只有百分之三，那就在这个区域加点，尤其关注曲率较大的方向。",
+          "With a three percent budget, refine this region, especially along the direction of higher curvature."
+        ],
+        [
+          "加进去的点已经参加拟合，下一次验收要再挑一些没参加建表的条件。",
+          "Once those points join the grid, choose fresh holdout conditions for the next check."
+        ]
+      ]
+    },
+    {
+      "title": "建立保持要搜索哪个边界",
+      "kind": "setup",
+      "formula": "120 → 60 → 30 → 15 → 7.5 ps",
+      "steps": [
+        "独立设置两种斜率",
+        "夹住通过和失败",
+        "保留通过侧边界"
+      ],
+      "lines": [
+        [
+          "现在换成地址建立时间。固定时钟上升沿，让地址翻转一步步逼近这个沿。",
+          "For address setup, hold the rising clock edge fixed and move the address transition toward it."
+        ],
+        [
+          "选择两个存了相反数据的地址，才能从读数识别究竟锁存了哪一个地址。",
+          "Use two addresses containing opposite data so the output reveals which address was captured."
+        ],
+        [
+          "先规定功能正确、输出延迟劣化可接受、内部没有误写，然后找一个通过和一个失败点。",
+          "Require correct data, acceptable delay degradation and no unintended writes. Find one pass and one fail."
+        ],
+        [
+          "假设边界附近单调，起始区间宽一百二十皮秒，二分四轮还剩七点五皮秒。",
+          "Assuming local monotonicity, four bisections reduce a 120-picosecond span to 7.5 picoseconds."
+        ],
+        [
+          "按绝对时间精度停止，保留通过侧。保持时间则从沿后改变数据，检查原状态有没有被破坏。",
+          "Stop at an absolute tolerance and keep the passing side. For hold, move data after the edge and check the captured value."
+        ],
+        [
+          "时钟和被测输入的转换时间分别扫描，测建立时给足保持，测保持时给足建立。",
+          "Sweep clock and data transition times independently. Leave ample hold for setup tests and ample setup for hold tests."
+        ],
+        [
+          "最后在两者同时接近边界的地方复测，数据、地址、片选和掩码都要覆盖。",
+          "Retest near both limits together. Cover data, address, chip select and mask pins."
+        ]
+      ]
+    },
+    {
+      "title": "能量积分为什么要跨完整周期",
+      "kind": "power",
+      "formula": "E = ∫ VDD × Iin dt − Eidle",
+      "steps": [
+        "标定电流正方向",
+        "相同状态对齐积分",
+        "区分负载与内部能量"
+      ],
+      "lines": [
+        [
+          "功耗表先统一符号，电流以流入宏为正，多路电源把各自电压乘电流再加起来。",
+          "Use current into the macro as positive. Sum voltage times current over all supply rails."
+        ],
+        [
+          "从一次预充前到下一次相同状态，积分得到该操作窗口里电源提供的总能量。",
+          "Integrate from before precharge to the next equivalent state to get the total energy drawn during the operation."
+        ],
+        [
+          "若只积分感放工作的那一小段，下一拍补回位线电荷的代价就丢了。",
+          "Integrating only while sensing misses the energy needed to recharge bitlines."
+        ],
+        [
+          "举个算例，一伏电源在两纳秒内平均供电半毫安，总能量就是一皮焦。",
+          "For example, one volt at an average half milliampere for two nanoseconds supplies one picojoule."
+        ],
+        [
+          "同一窗口的待机基线若是零点二皮焦，按这个定义，增量能量为零点八皮焦。",
+          "If the matched idle baseline is 0.2 picojoule, incremental energy under this definition is 0.8 picojoule."
+        ],
+        [
+          "再核对工具是否另算输出负载的充放电，防止把同一份能量计入两次。",
+          "Check whether the consumer accounts for output load energy separately to prevent double counting."
+        ],
+        [
+          "把读写、翻转率、掩码和空闲模式拆开，单次能量乘每秒事件数，才得到对应平均功率。",
+          "Separate read, write, toggling, mask and idle conditions. Multiply energy by events per second for average power."
+        ]
+      ]
+    },
+    {
+      "title": "源码审计，哪些表项需要复核",
+      "kind": "table",
+      "formula": "OpenRAM 1.2.50   /   源码探查",
+      "steps": [
+        "检查探针覆盖",
+        "追踪缓存和极性",
+        "核实仿真输入"
+      ],
+      "lines": [
+        [
+          "来看固定版本的源码审计。我们给原方法送入不同的标记值，观察它把值送到哪里。",
+          "In this pinned-code audit we pass distinct sentinels into the original methods and trace where the values go."
+        ],
+        [
+          "这种测试能揭示程序行为，标记数字没有电路单位。首先，默认仿真探针只挑一处地址和最高数据位。",
+          "Sentinels reveal software behavior and have no circuit units. The simulation path probes one address and the top data bit."
+        ],
+        [
+          "第二，在同一个库对象里，建立保持结果可能跨工艺角复用，而且被测对象是独立触发器。",
+          "Second, setup and hold results can be reused across corners in one library object, and the target is a standalone flip-flop."
+        ],
+        [
+          "第三，延迟代码里有一段把下降值复制到上升值，两列相等需要追查原始输出事件。",
+          "Third, a delay routine copies falling results to rising results. Trace equal columns back to the raw output events."
+        ],
+        [
+          "第四，打开寄生提取又保留裁剪时，实际激励可能引入重新生成的原理图网表。",
+          "Fourth, enabling extraction while retaining trimming can bring a regenerated schematic netlist into the stimulus."
+        ],
+        [
+          "所以做全寄生对照时，先关闭裁剪，再逐项核对包含文件的路径和内容摘要。",
+          "Disable trimming for a full parasitic reference. Verify the path and content hash of each included file."
+        ],
+        [
+          "这些观察限定在当前固定版本。换了版本或工艺覆盖，就应该重跑探查脚本。",
+          "These observations apply to the pinned version. Rerun the probes after changing version or technology overrides."
+        ]
+      ],
+      "table": [
+        [
+          "检查项",
+          "审计看到的现象",
+          "验收动作"
+        ],
+        [
+          "位置",
+          "一个地址和一位",
+          "扩展探针"
+        ],
+        [
+          "约束",
+          "首角结果复用",
+          "逐角重建"
+        ],
+        [
+          "极性",
+          "下降值覆盖上升",
+          "重测两条边"
+        ],
+        [
+          "网表",
+          "裁剪路径重写",
+          "核对 include"
+        ]
+      ]
+    },
+    {
+      "title": "并行、缓存和裁剪怎样配合",
+      "kind": "table",
+      "formula": "3 × 3 × 3 = 27    /    默认例子 7",
+      "steps": [
+        "先缩小探索问题",
+        "缓存精度归属明确",
+        "用全网表校准"
+      ],
+      "lines": [
+        [
+          "每个维度各取三种工艺、电压和温度，全组合是二十七个点。",
+          "Three choices each for process, voltage and temperature give 27 combinations."
+        ],
+        [
+          "仓库的探查例子里，默认选择典型点再分别改变一个维度，总共只有七个点。",
+          "In our audit the default picks nominal plus single-axis variations, giving only seven points."
+        ],
+        [
+          "先显式列出需要的组合，再把互相独立的工作分给不同进程，各用独立目录和日志。",
+          "List required combinations explicitly. Dispatch independent jobs to processes with separate directories and logs."
+        ],
+        [
+          "同一个版图和提取条件下复用网表，修改模型、激励、位置或仿真设置就更新缓存键。",
+          "Reuse extraction for a fixed layout and RC condition. Change the cache key for model, stimulus, site or simulator changes."
+        ],
+        [
+          "简化阵列时保留被测单元、真实分布负载、关键耦合、副本列和控制扇出。",
+          "In a reduced array, keep the probed cell, distributed load, critical coupling, replica column and control fanout."
+        ],
+        [
+          "用完整网表复算一批边界点，分别比较延迟、能量和裕量，别只补一个漏电差值。",
+          "Recheck boundary points on the full netlist. Compare delay, energy and margin separately, beyond leakage correction."
+        ],
+        [
+          "最后让目标工具读库，对照手算的路径和单位，检查模型在真实使用条件下有没有外插。",
+          "Read the library in the target tool. Cross-check a path and its units by hand, and look for extrapolation."
+        ]
+      ],
+      "table": [
+        [
+          "对象",
+          "可复用条件",
+          "变化后检查"
+        ],
+        [
+          "提取网表",
+          "同版图和 RC 角",
+          "版图哈希"
+        ],
+        [
+          "仿真点",
+          "同激励和模型",
+          "设置与位置"
+        ],
+        [
+          "简化网表",
+          "误差已有对照",
+          "与全网表复测"
+        ],
+        [
+          "查找表",
+          "范围内插值",
+          "独立留出点"
+        ]
+      ]
+    },
+    {
+      "title": "练习，九个网格点够用吗",
+      "kind": "table",
+      "formula": "7 × 9 × 2 × 4 = 504",
+      "steps": [
+        "先估任务规模",
+        "留出独立验收点",
+        "把失败当有效信息"
+      ],
+      "lines": [
+        [
+          "假定七个工艺条件，三乘三的斜率和负载网格，两种翻转方向，四个候选位置。",
+          "Assume seven corners, a three-by-three slew and load grid, two transition directions and four candidate sites."
+        ],
+        [
+          "如果每个组合独立跑一次读出，合计五百零四次，还没有计入建立保持的搜索。",
+          "One read per combination makes 504 runs, before any setup or hold search."
+        ],
+        [
+          "改成五乘五会增加到一千四百次。能否先做九点，再决定哪里值得加密？",
+          "A five-by-five grid raises this to 1,400. Can nine initial points guide refinement?"
+        ],
+        [
+          "可以，但至少要在网格内部另取样，保留最坏的乐观误差，并检查不同地址和方向。",
+          "Yes, provided you sample off-grid, retain the worst optimistic error, and check other addresses and polarities."
+        ],
+        [
+          "再单独改变时钟高低脉宽，因为最小周期除以二无法覆盖占空比偏移。",
+          "Sweep high and low clock widths separately. Half the minimum period misses duty-cycle distortion."
+        ],
+        [
+          "某点没读对就记录功能失败，不能用附近的成功延迟把表格补满。",
+          "Record a functional failure if a point misreads. Never fill the hole from a nearby passing delay."
+        ],
+        [
+          "下一章把视野从一条能用的路径扩大到整片阵列，看看极小失效概率怎样影响良率。",
+          "Next we move from one working path to the entire array and see how rare failures affect yield."
+        ]
+      ],
+      "table": [
+        [
+          "网格",
+          "乘数",
+          "读任务数"
+        ],
+        [
+          "3 × 3",
+          "7 × 2 × 4",
+          "504"
+        ],
+        [
+          "5 × 5",
+          "7 × 2 × 4",
+          "1,400"
+        ],
+        [
+          "留出点",
+          "单独计数",
+          "独立复核"
+        ],
+        [
+          "约束搜索",
+          "多轮测试",
+          "另行预算"
+        ]
+      ]
+    }
+  ]
+}
